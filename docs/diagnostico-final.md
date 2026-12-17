@@ -1,0 +1,100 @@
+# Diagnóstico posterior al rediseño del portal Sirius 8135
+
+Fecha: 17 de diciembre de 2026
+Rama: `rediseno-portal` (fusionada en `main`)
+Referencia: [diagnostico-inicial.md](diagnostico-inicial.md)
+
+---
+
+## 1. Resumen
+
+Se rediseñó el portal completo (Inicio, Nosotros, Servicios, Contacto) con el lenguaje visual que estrenó la sección de Visualización. Se conservaron la identidad de marca, los textos, los servicios y la estructura de cada página. Los problemas críticos del diagnóstico inicial quedaron resueltos:
+
+| Problema inicial | Estado |
+|---|---|
+| Menú inutilizable en celular | **Resuelto.** Botón "Menú" con panel a pantalla completa, cierre con Escape. |
+| Titular que desborda en móvil | **Resuelto.** Tipografía fluida; ninguna página excede el ancho de 390 px. |
+| Sin título, descripción, idioma ni favicon | **Resuelto** en las 5 páginas, con Open Graph incluido. |
+| Dependencia de React y Babel desde unpkg | **Eliminada.** HTML estático; `support.js` se retiró. |
+| 162 estilos en línea por página y cabecera duplicada con diferencias | **Resuelto.** Una hoja de estilos compartida; cabecera y pie idénticos en todas las páginas. |
+| Preguntas frecuentes sin teclado | **Resuelto.** Acordeón nativo (`<details>`). |
+| Formulario con `alert()` y etiquetas sin asociar | **Resuelto.** Mensajes dentro de la página, campos marcados y foco en el primer error. |
+| Sin respeto a "movimiento reducido" | **Resuelto.** Todas las animaciones se detienen o quedan estáticas. |
+| `sirius-backup.zip` publicado | **Mitigado.** `_config.yml` lo excluye de la publicación. Sigue en el repositorio (ver pendientes). |
+
+---
+
+## 2. Sistema visual
+
+- **Marca intacta**: azul marino `#121f32`, cian `#05c3dd`, verde azulado `#3f6f66`, Barlow y Barlow Semi Condensed.
+- **Titulares** en Barlow Semi Condensed ligera (300) y de gran tamaño: más elegante que el semibold anterior.
+- **El cian tiene un papel fijo**: interfaz, señal y acción (botones, rótulos, datos). El ámbar se reserva para alertas y para la luz física en Visualización.
+- **Detalles tipo visor (HUD)**: marcos de esquinas, lecturas en vivo y rótulos técnicos en mayúsculas espaciadas, como ya usaba la marca.
+- **Fuera las tarjetas genéricas**: las rejillas usan líneas finas; los íconos tipográficos (◇ ◎ ✓) se retiraron y en Nosotros se reemplazaron por íconos de línea.
+- Se mantiene la alternancia de secciones claras y oscuras para dar ritmo de lectura.
+
+## 3. Una pieza interactiva por página
+
+Cada página tiene un elemento que demuestra capacidad técnica y se relaciona con su contenido:
+
+| Página | Pieza | Qué comunica |
+|---|---|---|
+| Inicio | **Campo de señales**: 34 canales de datos en perspectiva. El cursor perturba la señal y, cada pocos segundos, un canal desarrolla una anomalía que el sistema marca como "anomalía anticipada". | El lema "La señal que anticipa el cambio" y el negocio de monitoreo predictivo. |
+| Nosotros | **La brecha**: gráfico que se dibuja con el scroll. El cursor mide la distancia entre la velocidad del cambio tecnológico y la capacidad de adopción. Se identifica como esquema ilustrativo. | La razón de ser de Sirius. |
+| Servicios | **Simulación de monitoreo predictivo** de un motor: forma de onda, espectro, salud del activo, lecturas y registro de eventos. Los botones de falla mecánica, eléctrica y térmica muestran la alerta temprana. | El producto en acción, útil en reuniones comerciales. |
+| Servicios | **Flujo del agente de IA**: pulsos que viajan desde correo, ERP, CRM y datos hacia el agente, y de él hacia decisiones, tareas e información. | "Un agente de Sirius no vive fuera del proceso, vive dentro". |
+| Nosotros, Servicios, Contacto | **Constelación** en el héroe: Sirius brilla y, cerca del cursor, las estrellas se conectan como la red de nodos de la marca. | Continuidad con el motivo de la marca. |
+| Visualización | Escena 3D en tiempo real y vista VR (ya existente). | Capacidad de realidad virtual y renderizado. |
+
+Otras interacciones:
+- En Inicio, las líneas de servicio muestran una imagen que sigue al cursor.
+- El proceso "De la señal al resultado" se ilumina con el scroll.
+- En Nosotros, los cinco compromisos tienen una línea de progreso.
+
+## 4. Textos
+
+No se reescribieron. Solo hubo estos cambios:
+- Corrección: "la mejor tecnología **del según** lo que…" → "la mejor tecnología **según** lo que…".
+- Se quitó la flecha "→" de botones y enlaces: ahora es un detalle gráfico.
+- Rótulos nuevos y mínimos, solo dentro de las piezas interactivas: nombres de canales, fallas y nodos del flujo del agente, y avisos como "Simulación ilustrativa".
+
+## 5. Mediciones
+
+Medidas en servidor local, así que solo sirven como comparación relativa:
+
+| Indicador (Inicio) | Antes | Después |
+|---|---|---|
+| Dominios externos de scripts | unpkg.com (React, ReactDOM) | cdn.jsdelivr.net (Lenis, 1 archivo pequeño) |
+| Primer contenido visible (FCP, local) | 288 ms | 132 ms |
+| `lang`, descripción, favicon, Open Graph | No | Sí |
+| Preguntas accesibles por teclado | 0 de 6 | 6 de 6 |
+| Imágenes sin texto alternativo | — | 0 |
+
+Imágenes:
+- `sector-manufactura.png` (468 KB) se reemplazó en el sitio por `sector-manufactura.jpg` (218 KB).
+- Se agregó `visualizacion-recorrido.jpg` (130 KB), un render de la escena 3D propia, para la línea de experiencias inmersivas.
+
+## 6. Verificación realizada
+
+- Escritorio (1568 px) y móvil (390 px) en las cinco páginas: sin desbordes horizontales.
+- Menú móvil: abre, cierra con el botón, con Escape y al elegir un enlace.
+- Formulario: la validación marca los campos y lleva el foco. **No se hizo un envío real** para no mandar correos de prueba. Conviene enviar uno desde producción.
+- Consola del navegador sin errores en las páginas revisadas.
+
+## 7. Pendientes y recomendaciones
+
+1. **Borrar `sirius-backup.zip` del repositorio.** Ya no se publica, pero sigue en el historial de GitHub y contiene archivos de un servidor WordPress anterior.
+2. **Imágenes sin uso** que se pueden borrar: `sector-edificios.jpg`, `sector-edificios.png`, `sector-energia.jpg`, `logo-color.png` y `sector-manufactura.png` (reemplazado por el JPG).
+3. **Imagen para compartir** (`og:image`): falta una imagen de 1200×630 y la URL definitiva del dominio.
+4. **Mayúsculas en los textos**: "compañía Colombiana", "contexto Nacional", "la Región". No se tocaron por respeto al contenido; se recomienda corregirlas.
+5. **Contenido duplicado**: las tres razones de "El problema" (Inicio) y de "La brecha" (Nosotros) son casi iguales. Podría variarse una de las dos.
+6. **Casos reales**: el portal ganaría mucho con clientes, logos o métricas reales. Las piezas interactivas son ilustrativas.
+7. **Visualización**: cargar los videos reales en `visualizacion/proyectos.js`.
+
+## 8. Mantenimiento
+
+- `assets/css/sirius.css`: sistema compartido (colores, tipografía, botones, cabecera, pie, secciones).
+- `assets/css/<página>.css`: estilos propios de cada página.
+- `assets/js/sirius.js`: scroll suave, cabecera, menú móvil y filas con vista previa.
+- `assets/js/senal.js`, `brecha.js`, `servicios.js`, `constelacion.js`, `contacto.js`: piezas de cada página.
+- **La cabecera y el pie están copiados en las cinco páginas.** Si cambias un enlace del menú, cámbialo en todas: `index.html`, `nosotros/`, `servicios/`, `contacto/` y `visualizacion/`.

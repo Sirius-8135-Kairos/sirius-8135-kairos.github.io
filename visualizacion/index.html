@@ -5,12 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Visualización arquitectónica | Sirius 8135</title>
 <meta name="description" content="Estudio de visualización arquitectónica: recorridos de realidad virtual, renders fotorrealistas y videos de presentación para constructoras.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_CO">
+<meta property="og:site_name" content="Sirius 8135">
 <meta property="og:title" content="Visualización arquitectónica | Sirius 8135">
-<meta property="og:description" content="Tu proyecto, recorrido antes de construirse. Realidad virtual, renders y video para constructoras.">
+<meta property="og:description" content="Estudio de visualización arquitectónica: recorridos de realidad virtual, renders fotorrealistas y videos de presentación para constructoras.">
 <meta name="theme-color" content="#0b131c">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Barlow+Semi+Condensed:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/sirius.css">
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
+<script src="/assets/js/sirius.js" defer></script>
 <link rel="stylesheet" href="/visualizacion/estilos.css">
 <script type="importmap">
 {
@@ -20,29 +27,26 @@
   }
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
 <script src="/visualizacion/proyectos.js" defer></script>
 <script type="module" src="/visualizacion/app.js"></script>
 </head>
 <body>
 
-<a class="saltar" href="#proyectos">Ir a los proyectos</a>
-
-<header class="cabecera" id="cabecera">
-  <a class="cabecera__marca" href="/" aria-label="Sirius 8135, ir al inicio">
-    <img src="/img/logo-blanco.png" alt="Sirius 8135" width="120" height="24">
-    <span>Visualización arquitectónica</span>
-  </a>
-  <nav class="cabecera__nav" aria-label="Secciones">
-    <a href="#estudio">Estudio</a>
-    <a href="#realidad-virtual">Realidad virtual</a>
-    <a href="#proyectos">Proyectos</a>
-    <a href="#servicios">Servicios</a>
-    <a class="cabecera__cta" href="#contacto">Cotizar un proyecto</a>
+<a class="saltar" href="#contenido">Ir al contenido</a>
+<header class="cabecera">
+  <a class="cabecera__marca" href="/" aria-label="Sirius 8135, ir al inicio"><img src="/img/logo-blanco.png" alt="Sirius 8135" width="230" height="23"></a>
+  <button class="cabecera__menu" type="button" aria-expanded="false" aria-controls="menu-principal"><em>Menú</em><span aria-hidden="true"></span></button>
+  <nav class="cabecera__nav" id="menu-principal" aria-label="Principal">
+    <a href="/">Inicio</a>
+    <a href="/nosotros/">Nosotros</a>
+    <a href="/servicios/">Servicios</a>
+    <a href="/visualizacion/" aria-current="page">Visualización</a>
+    <a href="/contacto/">Contacto</a>
+    <a class="cabecera__cta" href="/contacto/#formulario">Agenda un diagnóstico</a>
   </nav>
 </header>
 
-<main>
+<main id="contenido">
 
   <!-- HERO: del plano al recorrido a altura de ojos -->
   <section class="hero" id="inicio" aria-label="Presentación">
@@ -70,7 +74,7 @@
         <h1>Tu proyecto, recorrido antes de construirse.</h1>
         <p class="hero__bajada">Recorridos de realidad virtual, renders y videos con el realismo que necesita una sala de ventas.</p>
         <div class="hero__acciones">
-          <a class="boton boton--luz" href="#realidad-virtual">Ver la realidad virtual</a>
+          <a class="boton boton--cian" href="#realidad-virtual">Ver la realidad virtual</a>
           <a class="boton boton--linea" href="#proyectos">Ver proyectos</a>
         </div>
       </div>
@@ -223,7 +227,7 @@
       <div>
         <p>Envíanos los planos o el brochure del proyecto y te respondemos con una propuesta de piezas, tiempos y costo.</p>
         <div class="contacto__acciones">
-          <a class="boton boton--luz" href="https://wa.me/573022978759?text=Hola%2C%20quiero%20cotizar%20la%20visualizaci%C3%B3n%20de%20un%20proyecto." target="_blank" rel="noopener">Escribir por WhatsApp</a>
+          <a class="boton boton--cian" href="https://wa.me/573022978759?text=Hola%2C%20quiero%20cotizar%20la%20visualizaci%C3%B3n%20de%20un%20proyecto." target="_blank" rel="noopener">Escribir por WhatsApp</a>
           <a class="boton boton--linea" href="mailto:contacto@sirius8135.com?subject=Cotizaci%C3%B3n%20de%20visualizaci%C3%B3n%20arquitect%C3%B3nica">Enviar planos por correo</a>
         </div>
         <p class="contacto__datos">contacto@sirius8135.com<br>+57 302 297 8759<br>Cali, Colombia</p>
@@ -234,15 +238,39 @@
 </main>
 
 <footer class="pie">
-  <div class="contenedor pie__rejilla">
-    <a href="/" class="pie__marca"><img src="/img/logo-blanco.png" alt="Sirius 8135" width="110" height="22"></a>
-    <nav aria-label="Sitio Sirius 8135">
-      <a href="/">Inicio</a>
-      <a href="/nosotros/">Nosotros</a>
-      <a href="/servicios/">Servicios</a>
-      <a href="/contacto/">Contacto</a>
-    </nav>
-    <p>© 2026 Sirius 8135 S.A.S.</p>
+  <div class="contenedor">
+    <div class="pie__arriba">
+      <div>
+        <a class="pie__marca" href="/" aria-label="Sirius 8135, ir al inicio"><img src="/img/logo-blanco.png" alt="Sirius 8135" width="340" height="34" loading="lazy"></a>
+        <p class="pie__lema">La señal que anticipa el cambio</p>
+      </div>
+      <div class="pie__columnas">
+        <div>
+          <h2>Portal</h2>
+          <a href="/">Inicio</a>
+          <a href="/nosotros/">Nosotros</a>
+          <a href="/servicios/">Servicios</a>
+          <a href="/visualizacion/">Visualización</a>
+          <a href="/contacto/">Contacto</a>
+        </div>
+        <div>
+          <h2>Servicios</h2>
+          <a href="/servicios/#s1">Industria 4.0 &amp; Analítica</a>
+          <a href="/servicios/#s2">IA y Automatización</a>
+          <a href="/servicios/#s3">Experiencias Inmersivas IA + XR</a>
+        </div>
+        <div>
+          <h2>Contacto</h2>
+          <p>Carrera 34 # 4D-80, Of. 407<br>Edificio San Fernando<br>Cali, Colombia</p>
+          <a href="tel:+573022978759">+57 (302) 297 8759</a>
+          <a href="mailto:contacto@sirius8135.com">contacto@sirius8135.com</a>
+        </div>
+      </div>
+    </div>
+    <div class="pie__abajo">
+      <span>© <span data-anio>2026</span> Sirius 8135 S.A.S. Todos los derechos reservados.</span>
+      <span>www.sirius8135.com</span>
+    </div>
   </div>
 </footer>
 

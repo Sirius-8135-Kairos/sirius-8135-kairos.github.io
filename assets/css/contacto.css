@@ -1,0 +1,43 @@
+/* Contacto */
+.heroe--corto { min-height: min(70vh, 640px); }
+
+.contacto__rejilla { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; margin-bottom: clamp(4rem, 10vh, 6rem); }
+.contacto__form { padding: clamp(1.5rem, 3.5vw, 3rem); background-color: var(--marino); border-radius: 4px; }
+.contacto__form h2 { font-size: clamp(1.8rem, 3vw, 2.6rem); margin-bottom: 2rem; }
+.campo { display: grid; gap: .45rem; margin-bottom: 1.2rem; }
+.campos-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.campo label { font-family: var(--display); font-size: .78rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
+.campo label span { color: var(--cian); }
+.campo input, .campo select, .campo textarea {
+  width: 100%; font: inherit; font-size: 1rem; color: var(--texto);
+  padding: .85rem 1rem; border-radius: 3px;
+  background: rgba(11, 19, 28, .6); border: 1px solid rgba(159, 176, 192, .25);
+  transition: border-color .3s, box-shadow .3s;
+}
+.campo select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--cian) 50%), linear-gradient(135deg, var(--cian) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 2.5rem; }
+.campo select option { background: var(--marino); }
+.campo textarea { resize: vertical; min-height: 7rem; }
+.campo input::placeholder, .campo textarea::placeholder { color: var(--gris-2); }
+.campo input:focus, .campo select:focus, .campo textarea:focus { outline: none; border-color: var(--cian); box-shadow: 0 0 0 3px rgba(5, 195, 221, .15); }
+.campo [aria-invalid="true"] { border-color: var(--luz); }
+.form__estado { margin: .4rem 0 1rem; padding: .8rem 1rem; border-radius: 3px; border: 1px solid rgba(242, 179, 94, .5); background: rgba(242, 179, 94, .08); color: var(--texto); font-size: .95rem; }
+.form__enviar { width: 100%; margin-top: .6rem; }
+.form__enviar[disabled] { opacity: .6; cursor: progress; }
+.form__nota { margin-top: 1rem; font-size: .9rem; color: var(--gris-2); text-align: center; }
+.form__gracias { text-align: center; padding: 3rem 1rem; outline: none; }
+.form__gracias h2 { margin: 1.4rem 0 1rem; }
+.form__gracias p { color: var(--gris); max-width: 28rem; margin: 0 auto; }
+.form__check { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--cian); box-shadow: 0 0 30px -6px var(--cian); }
+.form__check::after { content: ''; width: 20px; height: 10px; border-left: 2px solid var(--cian); border-bottom: 2px solid var(--cian); transform: rotate(-45deg) translate(2px, -2px); }
+@media (max-width: 560px) { .campos-2 { grid-template-columns: 1fr; } }
+
+.contacto__datos dl { display: grid; gap: 1.6rem; margin-bottom: 2rem; }
+.contacto__datos dl > div { padding-top: 1rem; border-top: 1px solid var(--linea); }
+.contacto__datos dt { font-family: var(--display); font-size: .72rem; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--cian); margin-bottom: .35rem; }
+.contacto__datos dd { font-size: 1.05rem; }
+.contacto__datos a:not(.boton):hover { color: var(--cian); }
+@media (max-width: 900px) { .contacto__rejilla { grid-template-columns: 1fr; } }
+
+.mapa__titulo { font-family: var(--display); font-size: .74rem !important; font-weight: 500 !important; letter-spacing: .2em; text-transform: uppercase; color: var(--gris-2); margin-bottom: 1rem; }
+.mapa { padding: 10px; }
+.mapa iframe { display: block; width: 100%; height: clamp(300px, 45vh, 440px); border: 0; border-radius: 3px; filter: invert(.92) hue-rotate(180deg) saturate(.55) brightness(.92) contrast(.9); }

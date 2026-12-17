@@ -1,100 +1,12 @@
-/* ==========================================================
-   Sirius 8135 · Estudio de visualización arquitectónica
-   Tipografía de la marca (Barlow / Barlow Semi Condensed).
-   Cian de la marca = interfaz digital. Ámbar = luz física.
-   ========================================================== */
+/* Sirius 8135 · Visualización arquitectónica (estilos propios de la página).
+   La base, la cabecera, los botones y el pie vienen de /assets/css/sirius.css. */
 
-:root {
-  --fondo: #0b131c;
-  --marino: #121f32;
-  --superficie: #142235;
-  --texto: #e9eef2;
-  --gris: #9fb0c0;
-  --gris-2: #6c7f90;
-  --linea: rgba(159, 176, 192, 0.16);
-  --cian: #05c3dd;
-  --luz: #f2b35e;
-
-  --display: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
-  --cuerpo: 'Barlow', system-ui, sans-serif;
-  --margen: clamp(1.25rem, 4vw, 3.5rem);
-  --ancho: 1360px;
-  --suave: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { -webkit-text-size-adjust: 100%; }
-html.lenis, html.lenis body { height: auto; }
-.lenis.lenis-smooth { scroll-behavior: auto !important; }
-@media (prefers-reduced-motion: no-preference) { html:not(.lenis) { scroll-behavior: smooth; } }
-
-body {
-  font-family: var(--cuerpo);
-  font-size: 17px;
-  line-height: 1.6;
-  color: var(--texto);
-  background: var(--fondo);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-img, svg, video { display: block; max-width: 100%; }
-a { color: inherit; text-decoration: none; }
-button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-::selection { background: var(--cian); color: var(--fondo); }
-:focus-visible { outline: 2px solid var(--cian); outline-offset: 4px; border-radius: 2px; }
-
-.contenedor { max-width: var(--ancho); margin: 0 auto; padding: 0 var(--margen); }
-.saltar { position: absolute; left: 1rem; top: -4rem; z-index: 100; background: var(--cian); color: var(--fondo); padding: .6rem 1rem; font-weight: 600; }
-.saltar:focus { top: 1rem; }
-
-h1, h2, h3 { font-family: var(--display); text-wrap: balance; }
-h2 { font-size: clamp(2.2rem, 4.2vw, 3.9rem); line-height: 1.04; font-weight: 300; letter-spacing: -0.015em; }
-h3 { font-size: 1.3rem; font-weight: 500; line-height: 1.25; letter-spacing: 0.005em; }
-
-/* Rótulo técnico, como en el portal principal: solo para etiquetas de interfaz */
-.rotulo, .hud__modo, .hud__datos dt, .lente__dato span, .indice__columnas, .etapa__n {
+.hud__modo, .hud__datos dt, .lente__dato span, .indice__columnas, .etapa__n {
   font-family: var(--display);
   font-size: .74rem;
   font-weight: 500;
   letter-spacing: .2em;
   text-transform: uppercase;
-}
-.rotulo { color: var(--cian); margin-bottom: 1.4rem; }
-
-/* ---------- Botones ---------- */
-.boton {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 3.1rem; padding: 0 1.6rem;
-  font-family: var(--display); font-size: 1rem; font-weight: 500; letter-spacing: .02em;
-  border-radius: 999px;
-  transition: background-color .35s var(--suave), color .35s var(--suave), border-color .35s var(--suave), box-shadow .35s var(--suave);
-}
-.boton--luz { background: var(--cian); color: #06121c; box-shadow: 0 10px 30px -12px rgba(5, 195, 221, .8); }
-.boton--luz:hover { background: #2ad4ec; box-shadow: 0 10px 36px -8px rgba(5, 195, 221, .9); }
-.boton--linea { border: 1px solid rgba(233, 238, 242, .4); color: var(--texto); }
-.boton--linea:hover { border-color: var(--texto); background: rgba(233, 238, 242, .07); }
-
-/* ---------- Cabecera ---------- */
-.cabecera {
-  position: fixed; inset: 0 0 auto; z-index: 40;
-  display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
-  height: 74px; padding: 0 var(--margen);
-  border-bottom: 1px solid transparent;
-  transition: background-color .5s var(--suave), border-color .5s var(--suave);
-}
-.cabecera.is-solida { background: rgba(11, 19, 28, .82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom-color: var(--linea); }
-.cabecera__marca { display: flex; align-items: center; gap: 1rem; }
-.cabecera__marca img { height: 22px; width: auto; }
-.cabecera__marca span { font-family: var(--display); font-size: .95rem; color: var(--gris); padding-left: 1rem; border-left: 1px solid var(--linea); }
-.cabecera__nav { display: flex; align-items: center; gap: 2rem; font-size: .93rem; font-weight: 500; }
-.cabecera__nav a { color: var(--gris); transition: color .3s; }
-.cabecera__nav a:hover { color: #fff; }
-.cabecera__nav .cabecera__cta { white-space: nowrap; color: var(--texto); border: 1px solid rgba(5, 195, 221, .55); padding: .55rem 1.1rem; border-radius: 999px; }
-.cabecera__nav .cabecera__cta:hover { border-color: var(--cian); color: var(--cian); }
-@media (max-width: 980px) {
-  .cabecera__nav a:not(.cabecera__cta) { display: none; }
-  .cabecera__marca span { display: none; }
-  .cabecera__nav .cabecera__cta { font-size: .85rem; padding: .45rem .9rem; }
 }
 
 /* ---------- Hero ---------- */
@@ -299,13 +211,6 @@ h3 { font-size: 1.3rem; font-weight: 500; line-height: 1.25; letter-spacing: 0.0
 .contacto__acciones { display: flex; flex-wrap: wrap; gap: .8rem; margin: 2rem 0 2.2rem; }
 .contacto__datos { font-size: .95rem; line-height: 1.8; }
 @media (max-width: 860px) { .contacto__rejilla { grid-template-columns: 1fr; } }
-
-/* ---------- Pie ---------- */
-.pie { border-top: 1px solid var(--linea); padding: 2.2rem 0; font-size: .9rem; color: var(--gris); background: #0d1827; }
-.pie__rejilla { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem; }
-.pie__marca img { height: 20px; width: auto; }
-.pie nav { display: flex; flex-wrap: wrap; gap: 1.6rem; }
-.pie nav a:hover { color: #fff; }
 
 /* ---------- Visor de video ---------- */
 .visor { width: 100vw; height: 100vh; max-width: none; max-height: none; border: 0; padding: 0; margin: 0; background: rgba(8, 13, 19, .97); color: var(--texto); }

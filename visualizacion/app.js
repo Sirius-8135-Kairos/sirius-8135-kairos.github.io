@@ -14,26 +14,9 @@ const hora = (sol) => {
   return `${String(hh + (mm === 60 ? 1 : 0)).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`;
 };
 
-/* ---------- Desplazamiento suave y cabecera ---------- */
-let lenis = null;
-if (!reducido && window.Lenis) {
-  lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true });
-  const bucle = (t) => { lenis.raf(t); requestAnimationFrame(bucle); };
-  requestAnimationFrame(bucle);
-}
-const irA = (destino, duracion = 1.6) => {
-  if (lenis) lenis.scrollTo(destino, { duration: duracion });
-  else if (typeof destino === 'number') scrollTo({ top: destino, behavior: reducido ? 'auto' : 'smooth' });
-  else destino.scrollIntoView({ behavior: reducido ? 'auto' : 'smooth' });
-};
-document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
-  const destino = document.querySelector(a.getAttribute('href'));
-  if (destino) { e.preventDefault(); irA(destino); }
-}));
-const cabecera = document.getElementById('cabecera');
-const alDesplazar = () => cabecera.classList.toggle('is-solida', scrollY > 40);
-addEventListener('scroll', alDesplazar, { passive: true });
-alDesplazar();
+/* ---------- Desplazamiento suave: lo provee /assets/js/sirius.js ---------- */
+const lenis = window.Sirius?.lenis || null;
+const irA = (destino, duracion) => window.Sirius ? window.Sirius.irA(destino, duracion) : (typeof destino === 'number' ? scrollTo(0, destino) : destino.scrollIntoView());
 
 /* ---------- Imagen de respaldo (sin WebGL) ---------- */
 function fachadaSVG(semilla = 1) {

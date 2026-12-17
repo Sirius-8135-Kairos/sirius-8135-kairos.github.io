@@ -1,0 +1,5 @@
+# GitHub Pages publica este sitio con Jekyll. El portal es HTML estático:
+# esta configuración solo evita publicar archivos internos del repositorio.
+exclude:
+  - docs
+  - sirius-backup.zip

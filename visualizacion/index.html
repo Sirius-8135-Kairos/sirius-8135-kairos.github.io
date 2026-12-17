@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visualización arquitectónica | Sirius 8135</title>
+<meta name="description" content="Estudio de visualización arquitectónica: recorridos de realidad virtual, renders fotorrealistas y videos de presentación para constructoras.">
+<meta property="og:title" content="Visualización arquitectónica | Sirius 8135">
+<meta property="og:description" content="Tu proyecto, recorrido antes de construirse. Realidad virtual, renders y video para constructoras.">
+<meta name="theme-color" content="#0b131c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Barlow+Semi+Condensed:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/visualizacion/estilos.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
+<script src="/visualizacion/proyectos.js" defer></script>
+<script type="module" src="/visualizacion/app.js"></script>
+</head>
+<body>
+
+<a class="saltar" href="#proyectos">Ir a los proyectos</a>
+
+<header class="cabecera" id="cabecera">
+  <a class="cabecera__marca" href="/" aria-label="Sirius 8135, ir al inicio">
+    <img src="/img/logo-blanco.png" alt="Sirius 8135" width="120" height="24">
+    <span>Visualización arquitectónica</span>
+  </a>
+  <nav class="cabecera__nav" aria-label="Secciones">
+    <a href="#estudio">Estudio</a>
+    <a href="#realidad-virtual">Realidad virtual</a>
+    <a href="#proyectos">Proyectos</a>
+    <a href="#servicios">Servicios</a>
+    <a class="cabecera__cta" href="#contacto">Cotizar un proyecto</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- HERO: del plano al recorrido a altura de ojos -->
+  <section class="hero" id="inicio" aria-label="Presentación">
+    <div class="hero__fijo">
+      <canvas class="hero__escena" id="escena" aria-hidden="true"></canvas>
+      <div class="hero__respaldo" id="respaldo" aria-hidden="true"></div>
+      <div class="hero__velo" id="velo" aria-hidden="true"></div>
+
+      <div class="hud" id="hud" aria-hidden="true">
+        <span class="hud__esquina hud__esquina--a"></span>
+        <span class="hud__esquina hud__esquina--b"></span>
+        <span class="hud__esquina hud__esquina--c"></span>
+        <span class="hud__esquina hud__esquina--d"></span>
+        <div class="hud__reticula" id="hud-reticula"><span></span></div>
+        <p class="hud__modo" id="hud-modo">Plano arquitectónico</p>
+        <dl class="hud__datos">
+          <div><dt>Hora</dt><dd id="hud-hora">—</dd></div>
+          <div><dt>Altura de cámara</dt><dd id="hud-altura">—</dd></div>
+          <div><dt>Campo visual</dt><dd id="hud-fov">—</dd></div>
+        </dl>
+      </div>
+
+      <div class="hero__texto" id="hero-texto">
+        <p class="hero__firma">Estudio de visualización arquitectónica de Sirius 8135</p>
+        <h1>Tu proyecto, recorrido antes de construirse.</h1>
+        <p class="hero__bajada">Recorridos de realidad virtual, renders y videos con el realismo que necesita una sala de ventas.</p>
+        <div class="hero__acciones">
+          <a class="boton boton--luz" href="#realidad-virtual">Ver la realidad virtual</a>
+          <a class="boton boton--linea" href="#proyectos">Ver proyectos</a>
+        </div>
+      </div>
+
+      <ol class="etapas" aria-label="Del plano al recorrido">
+        <li><button type="button" class="etapa is-activa" data-etapa="0"><span class="etapa__n">1</span><span class="etapa__nombre">Plano</span></button></li>
+        <li><button type="button" class="etapa" data-etapa="1"><span class="etapa__n">2</span><span class="etapa__nombre">Volumen</span></button></li>
+        <li><button type="button" class="etapa" data-etapa="2"><span class="etapa__n">3</span><span class="etapa__nombre">Luz</span></button></li>
+        <li><button type="button" class="etapa" data-etapa="3"><span class="etapa__n">4</span><span class="etapa__nombre">Recorrido</span></button></li>
+        <li class="etapas__barra" aria-hidden="true"><span id="barra"></span></li>
+      </ol>
+      <p class="hero__pista" id="pista" aria-hidden="true">Desplázate para entrar al proyecto</p>
+    </div>
+  </section>
+
+  <!-- ESTUDIO -->
+  <section class="estudio" id="estudio" aria-labelledby="estudio-titulo">
+    <div class="contenedor">
+      <h2 class="estudio__manifiesto" id="estudio-titulo">Somos un estudio de visualización arquitectónica. Unimos arquitectura, motores gráficos en tiempo real e inteligencia artificial para que un proyecto se pueda recorrer, entender y vender antes de existir.</h2>
+      <div class="disciplinas">
+        <article>
+          <h3>Arquitectura</h3>
+          <p>Leemos los planos como arquitectos: escala, materiales y luz fieles al diseño, sin licencias que el proyecto no pueda cumplir.</p>
+        </article>
+        <article>
+          <h3>Tiempo real</h3>
+          <p>Modelos que se recorren con gafas de realidad virtual, en la pantalla de la sala de ventas o desde el navegador.</p>
+        </article>
+        <article>
+          <h3>Inteligencia artificial</h3>
+          <p>Asistentes con avatar que guían al comprador dentro del recorrido y responden sus preguntas en lenguaje natural.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- REALIDAD VIRTUAL -->
+  <section class="rv" id="realidad-virtual" aria-labelledby="rv-titulo">
+    <div class="contenedor">
+      <div class="rv__cabeza">
+        <p class="rotulo">Realidad virtual</p>
+        <h2 id="rv-titulo">Entra al proyecto antes de que exista.</h2>
+        <p class="rv__bajada">Con unas gafas de realidad virtual, el comprador camina el proyecto a escala real, se asoma al balcón y ve la luz que tendrá a cada hora del día. Es lo más cercano a entregarle las llaves.</p>
+      </div>
+
+      <figure class="lente">
+        <div class="lente__visor" id="lente-visor">
+          <canvas id="lente" role="img" aria-label="Vista estereoscópica de un proyecto de ejemplo. Mueve el cursor sobre ella para mirar alrededor."></canvas>
+          <span class="lente__reticula lente__reticula--i" aria-hidden="true"></span>
+          <span class="lente__reticula lente__reticula--d" aria-hidden="true"></span>
+          <p class="lente__aviso" id="lente-aviso" hidden>Tu navegador no puede mostrar la vista 3D. En la sala de ventas el recorrido corre en gafas dedicadas.</p>
+        </div>
+        <figcaption class="lente__barra">
+          <div class="lente__horas" role="group" aria-label="Hora del día">
+            <button type="button" data-sol="38" aria-pressed="false">Día</button>
+            <button type="button" data-sol="2" aria-pressed="true">Atardecer</button>
+            <button type="button" data-sol="-4" aria-pressed="false">Noche</button>
+          </div>
+          <p class="lente__dato"><span>Hora</span> <strong id="lente-hora">17:52</strong></p>
+          <p class="lente__nota">Modelo de ejemplo renderizado en vivo. Mueve el cursor sobre la vista para mirar alrededor.</p>
+        </figcaption>
+      </figure>
+
+      <ul class="capacidades">
+        <li><h3>Escala real</h3><p>Cada espacio se percibe con sus medidas exactas y a la altura de los ojos.</p></li>
+        <li><h3>Hora del día</h3><p>El proyecto se ve de día, al atardecer y de noche, con su orientación real.</p></li>
+        <li><h3>Acabados a elección</h3><p>El comprador cambia pisos, cocinas y mobiliario dentro del recorrido.</p></li>
+        <li><h3>Guía con IA</h3><p>Un avatar conversacional acompaña la visita y responde preguntas sobre el proyecto.</p></li>
+      </ul>
+
+      <article class="destacado" id="destacado">
+        <button class="destacado__marco" type="button" id="destacado-abrir">
+          <span class="destacado__imagen" id="destacado-imagen"></span>
+          <span class="destacado__play"><span aria-hidden="true"></span>Ver el recorrido</span>
+        </button>
+        <div class="destacado__texto">
+          <p class="rotulo">Caso destacado</p>
+          <h3 id="destacado-titulo"></h3>
+          <p id="destacado-desc"></p>
+          <dl class="destacado__ficha" id="destacado-ficha"></dl>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- TRABAJO SELECCIONADO -->
+  <section class="proyectos" id="proyectos" aria-labelledby="proyectos-titulo">
+    <div class="contenedor">
+      <div class="proyectos__cabeza">
+        <h2 id="proyectos-titulo">Trabajo seleccionado</h2>
+        <p class="proyectos__nota"><span id="conteo">5 proyectos</span>. Selecciona uno para ver el video.</p>
+      </div>
+      <div class="indice__columnas" aria-hidden="true">
+        <span>Proyecto</span><span>Entregable</span><span>Ciudad</span><span>Año</span>
+      </div>
+      <ul class="indice" id="indice"></ul>
+    </div>
+    <div class="vista" id="vista" aria-hidden="true"><div class="vista__media" id="vista-media"></div></div>
+  </section>
+
+  <!-- SERVICIOS -->
+  <section class="servicios" id="servicios" aria-labelledby="servicios-titulo">
+    <div class="contenedor servicios__rejilla">
+      <div class="servicios__intro">
+        <h2 id="servicios-titulo">Qué producimos</h2>
+        <p>Todo sale del mismo modelo 3D del proyecto. Si empiezas con renders, ese modelo ya sirve para el video y para el recorrido de realidad virtual.</p>
+      </div>
+      <div class="servicios__lista">
+        <article class="servicio">
+          <h3>Recorridos de realidad virtual</h3>
+          <p>Experiencias para gafas autónomas, pantallas de sala de ventas y navegador, con escala real, acabados intercambiables y guía con IA.</p>
+          <p class="servicio__uso">Salas de ventas, ferias inmobiliarias y preventa remota.</p>
+        </article>
+        <article class="servicio">
+          <h3>Renders fotorrealistas</h3>
+          <p>Fachadas, zonas comunes e interiores con materiales y luz calibrados para impresión, vallas y portales inmobiliarios.</p>
+          <p class="servicio__uso">Brochure, valla de obra, portales y pauta digital.</p>
+        </article>
+        <article class="servicio">
+          <h3>Videos de presentación</h3>
+          <p>Piezas de 60 a 180 segundos que cuentan el proyecto: ubicación, arquitectura, amenidades y tipologías de vivienda.</p>
+          <p class="servicio__uso">Lanzamientos, redes sociales y presentaciones a inversionistas.</p>
+        </article>
+        <article class="servicio">
+          <h3>Experiencias interactivas</h3>
+          <p>Maquetas digitales para elegir unidad, ver disponibilidad y cambiar acabados en tiempo real desde una pantalla táctil o la web.</p>
+          <p class="servicio__uso">Sala de ventas y sitio web del proyecto.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROCESO -->
+  <section class="proceso" id="proceso" aria-labelledby="proceso-titulo">
+    <div class="contenedor">
+      <h2 id="proceso-titulo">Cómo trabajamos</h2>
+      <ol class="pasos">
+        <li class="paso"><span class="paso__n">1</span><h3>Planos y referencias</h3><p>Recibimos planos arquitectónicos, ficha de acabados, paisajismo y las referencias visuales de tu marca.</p></li>
+        <li class="paso"><span class="paso__n">2</span><h3>Modelado</h3><p>Construimos el modelo 3D completo del proyecto y de su entorno real, con vías, vegetación y vecinos.</p></li>
+        <li class="paso"><span class="paso__n">3</span><h3>Materiales y luz</h3><p>Calibramos materiales, mobiliario e iluminación por hora del día. Revisas avances y pides ajustes en cada ronda.</p></li>
+        <li class="paso"><span class="paso__n">4</span><h3>Entrega</h3><p>Recorrido VR, renders o video listos para sala de ventas, web y redes, en los formatos que necesites.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- CONTACTO -->
+  <section class="contacto" id="contacto" aria-labelledby="contacto-titulo">
+    <div class="contenedor contacto__rejilla">
+      <h2 id="contacto-titulo">¿Tienes un proyecto en preventa?</h2>
+      <div>
+        <p>Envíanos los planos o el brochure del proyecto y te respondemos con una propuesta de piezas, tiempos y costo.</p>
+        <div class="contacto__acciones">
+          <a class="boton boton--luz" href="https://wa.me/573022978759?text=Hola%2C%20quiero%20cotizar%20la%20visualizaci%C3%B3n%20de%20un%20proyecto." target="_blank" rel="noopener">Escribir por WhatsApp</a>
+          <a class="boton boton--linea" href="mailto:contacto@sirius8135.com?subject=Cotizaci%C3%B3n%20de%20visualizaci%C3%B3n%20arquitect%C3%B3nica">Enviar planos por correo</a>
+        </div>
+        <p class="contacto__datos">contacto@sirius8135.com<br>+57 302 297 8759<br>Cali, Colombia</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="pie">
+  <div class="contenedor pie__rejilla">
+    <a href="/" class="pie__marca"><img src="/img/logo-blanco.png" alt="Sirius 8135" width="110" height="22"></a>
+    <nav aria-label="Sitio Sirius 8135">
+      <a href="/">Inicio</a>
+      <a href="/nosotros/">Nosotros</a>
+      <a href="/servicios/">Servicios</a>
+      <a href="/contacto/">Contacto</a>
+    </nav>
+    <p>© 2026 Sirius 8135 S.A.S.</p>
+  </div>
+</footer>
+
+<dialog class="visor" id="visor" aria-labelledby="visor-titulo">
+  <div class="visor__marco">
+    <div class="visor__cabeza">
+      <div>
+        <h3 id="visor-titulo"></h3>
+        <p class="visor__meta" id="visor-meta"></p>
+      </div>
+      <button class="visor__cerrar" type="button" id="visor-cerrar">Cerrar</button>
+    </div>
+    <div class="visor__video" id="visor-video"></div>
+    <div class="visor__pie">
+      <p id="visor-desc"></p>
+      <div class="visor__nav">
+        <button type="button" id="visor-ant">Anterior</button>
+        <button type="button" id="visor-sig">Siguiente</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:#121f32;}
+::selection{background:rgba(5,195,221,.32);color:#121f32;}
+a{text-decoration:none;color:inherit;}
+input,textarea,button,select{font-family:inherit;}
+@keyframes glow{0%,100%{opacity:.45;}50%{opacity:.85;}}
+</style>
+</helmet>
+
+<div style="font-family:'Barlow',system-ui,sans-serif;color:#fff;background:#121f32;min-height:100vh;overflow-x:hidden;position:relative;line-height:1.5;-webkit-font-smoothing:antialiased;">
+
+<!-- HEADER -->
+<header style="position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(18,31,50,.82);border-bottom:1px solid rgba(255,255,255,.08);">
+  <div style="max-width:1240px;margin:0 auto;padding:0 32px;height:74px;display:flex;align-items:center;justify-content:space-between;gap:24px;">
+    <a href="/" style="display:flex;align-items:center;gap:3px;"><img src="/img/logo-blanco.png" alt="SiRIUS·8135" style="height:24px;width:auto;display:block;" /></a>
+    <nav style="display:flex;align-items:center;gap:34px;">
+      <a href="/" style="font-size:15px;font-weight:500;color:#9FB0C0;" style-hover="color:#fff;">Inicio</a>
+      <a href="/nosotros/" style="font-size:15px;font-weight:500;color:#9FB0C0;" style-hover="color:#fff;">Nosotros</a>
+      <a href="/servicios/" style="font-size:15px;font-weight:500;color:#9FB0C0;" style-hover="color:#fff;">Servicios</a>
+      <a href="/contacto/" style="font-size:15px;font-weight:500;color:#fff;">Contacto</a>
+      <a href="/contacto/" style="font-size:14px;font-weight:600;color:#121f32;padding:11px 19px;border-radius:8px;background:#05c3dd;box-shadow:0 8px 24px -8px rgba(5,195,221,.6);" style-hover="background:#2ad4ec;">Agenda un diagnóstico</a>
+    </nav>
+  </div>
+</header>
+
+<!-- HERO -->
+<section style="position:relative;overflow:hidden;background:radial-gradient(120% 90% at 75% 0%,#1b2c42,#121f32 58%);border-bottom:1px solid rgba(255,255,255,.06);">
+  <svg width="100%" height="100%" viewBox="0 0 1200 380" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;opacity:.45;pointer-events:none;">
+    <g stroke="#05c3dd" stroke-width="1" opacity=".2"><line x1="160" y1="110" x2="380" y2="60"/><line x1="380" y1="60" x2="600" y2="180"/><line x1="600" y1="180" x2="860" y2="110"/><line x1="860" y1="110" x2="1080" y2="220"/></g>
+    <g fill="#05c3dd"><circle cx="160" cy="110" r="3"/><circle cx="380" cy="60" r="2.5"/><circle cx="600" cy="180" r="3.5"/><circle cx="860" cy="110" r="3"/><circle cx="1080" cy="220" r="2.5"/></g>
+  </svg>
+  <div style="position:relative;max-width:1240px;margin:0 auto;padding:80px 32px;">
+    <div style="display:inline-flex;align-items:center;gap:10px;margin-bottom:22px;"><span style="width:24px;height:1px;background:#05c3dd;"></span><span style="font-family:'Barlow Semi Condensed',sans-serif;font-size:13px;font-weight:600;letter-spacing:.2em;color:#05c3dd;text-transform:uppercase;">Contacto</span></div>
+    <h1 style="font-family:'Barlow Semi Condensed',sans-serif;font-weight:600;font-size:58px;line-height:1.02;letter-spacing:-.01em;color:#fff;max-width:760px;margin-bottom:20px;text-wrap:balance;">Hablemos de tu próximo cambio.</h1>
+    <p style="font-size:18px;line-height:1.6;color:#9FB0C0;max-width:600px;">Cuéntanos tu reto operativo o estratégico y te mostramos cómo la IA y la Industria 4.0 pueden resolverlo.</p>
+  </div>
+</section>
+
+<!-- FORM + DATOS -->
+<section style="background:#0d1827;border-top:1px solid rgba(255,255,255,.06);">
+  <div style="max-width:1240px;margin:0 auto;padding:72px 32px;display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start;">
+    <!-- form -->
+    <div style="flex:1 1 480px;min-width:300px;">
+      <sc-if value="{{ notSent }}" hint-placeholder-val="{{ true }}">
+      <form onSubmit="{{ submit }}" style="border:1px solid rgba(255,255,255,.1);border-radius:18px;background:rgba(255,255,255,.02);padding:36px;display:flex;flex-direction:column;gap:18px;">
+        <h2 style="font-family:'Barlow Semi Condensed',sans-serif;font-weight:600;font-size:24px;color:#fff;">Cuéntanos sobre tu proyecto</h2>
+        <div style="display:flex;flex-direction:column;gap:7px;"><label style="font-family:'Barlow Semi Condensed',sans-serif;font-size:13px;font-weight:500;letter-spacing:.08em;color:#9FB0C0;text-transform:uppercase;">Correo empresa <span style="color:#05c3dd;">*</span></label><input value="{{ form.correo }}" onChange="{{ onCorreo }}" type="email" required="{{ true }}" placeholder="tucorreo@empresa.com" style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:13px 15px;color:#fff;font-size:15px;outline:none;" style-focus="border-color:#05c3dd;" /></div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;">
+          <div style="flex:1 1 150px;display:flex;flex-direction:column;gap:7px;"><label style="font-family:'Barlow Semi Condensed',sans-serif;font-size:13px;font-weight:500;letter-spacing:.08em;color:#9FB0C0;text-transform:uppercase;">Nombre <span style="color:#05c3dd;">*</span></label><input value="{{ form.nombre }}" onChange="{{ onNombre }}" required="{{ true }}" placeholder="Nombre" style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:13px 15px;color:#fff;font-size:15px;outline:none;" style-focus="border-color:#05c3dd;" /></div>
+          <div style="flex:1 1 150px;display:flex;flex-direction:column;gap:7px;"><label style="font-family:'Barlow Semi Condensed',sans-serif;font-size:13px;font-weight:500;letter-spacing:.08em;color:#9FB0C0;text-transform:uppercase;">Apellidos <span style="color:#05c3dd;">*</span></label><input value="{{ form.apellidos }}" onChange="{{ onApellidos }}" required="{{ true }}" placeholder="Apellidos" style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:13px 15px;color:#fff;font-size:15px;outline:none;" style-focus="border-color:#05c3dd;" /></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:7px;"><label style="font-family:'Barlow Semi Condensed',sans-serif;font-size:13px;font-weight:500;letter-spacing:.08em;color:#9FB0C0;text-transform:uppercase;">Nombre de la empresa <span style="color:#05c3dd;">*</span></label><input value="{{ form.empresa }}" onChange="{{ onEmpresa }}" required="{{ true }}" placeholder="Nombre de la empresa" style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:13px 15px;color:#fff;font-size:15px;outline:none;" style-focus="border-color:#05c3dd;" /></div>
+        <div style="display:flex;flex-direction:column;gap:7px;"><label style="font-family:'Barlow Semi Condensed',sans-serif;font-size:13px;font-weight:500;letter-spacing:.08em;color:#9FB0C0;text-transform:uppercase;">Industria <span style="color:#05c3dd;">*</span></label><select value="{{ form.industria }}" onChange="{{ onIndustria }}" required="{{ true }}" style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:13px 15px;color:#fff;font-size:15px;outline:none;" style-focus="border-color:#05c3dd;"><option value="" style="background:#0d1827;">— Selecciona la opción —</option><option style="background:#0d1827;">Manufactura e industria</option><option style="background:#0d1827;">Energía y generación</option><option style="background:#0d1827;">Industria alimentaria</option><option style="background:#0d1827;">Edificios inteligentes</option><option style="background:#0d1827;">Salud</option><option style="background:#0d1827;">Retail y comercio</option><option style="background:#0d1827;">Inmobiliario y construcción</option><option style="background:#0d1827;">Educación y formación</option><option style="background:#0d1827;">Otro</option></select></div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;">
+          <div style="flex:1 1 150px;display:flex;flex-direction:column;gap:7px;"><label style="font-family:'Barlow Semi Condensed',sans-serif;font-size:13px;font-weight:500;letter-spacing:.08em;color:#9FB0C0;text-transform:uppercase;">País <span style="color:#05c3dd;">*</span></label><input value="{{ form.pais }}" onChange="{{ onPais }}" required="{{ true }}" placeholder="País" style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:13px 15px;color:#fff;font-size:15px;outline:none;" style-focus="border-color:#05c3dd;" /></div>
+          <div style="flex:1 1 150px;display:flex;flex-direction:column;gap:7px;"><label style="font-family:'Barlow Semi Condensed',sans-serif;font-size:13px;font-weight:500;letter-spacing:.08em;color:#9FB0C0;text-transform:uppercase;">Ciudad <span style="color:#05c3dd;">*</span></label><input value="{{ form.ciudad }}" onChange="{{ onCiudad }}" required="{{ true }}" placeholder="Ciudad" style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:13px 15px;color:#fff;font-size:15px;outline:none;" style-focus="border-color:#05c3dd;" /></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:7px;"><label style="font-family:'Barlow Semi Condensed',sans-serif;font-size:13px;font-weight:500;letter-spacing:.08em;color:#9FB0C0;text-transform:uppercase;">Línea de servicio de interés</label><select value="{{ form.interes }}" onChange="{{ onInteres }}" style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:13px 15px;color:#fff;font-size:15px;outline:none;" style-focus="border-color:#05c3dd;"><option style="background:#0d1827;">Industria 4.0 &amp; Analítica</option><option style="background:#0d1827;">IA y Automatización</option><option style="background:#0d1827;">Experiencias Inmersivas IA + XR</option><option style="background:#0d1827;">No estoy seguro / otro</option></select></div>
+        <div style="display:flex;flex-direction:column;gap:7px;"><label style="font-family:'Barlow Semi Condensed',sans-serif;font-size:13px;font-weight:500;letter-spacing:.08em;color:#9FB0C0;text-transform:uppercase;">Mensaje</label><textarea value="{{ form.mensaje }}" onChange="{{ onMensaje }}" rows="3" placeholder="Cuéntanos sobre tu reto" style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:13px 15px;color:#fff;font-size:15px;outline:none;resize:vertical;font-family:'Barlow',sans-serif;" style-focus="border-color:#05c3dd;"></textarea></div>
+        <button type="submit" style="margin-top:4px;font-size:16px;font-weight:600;color:#121f32;padding:15px;border:none;border-radius:9px;background:#05c3dd;cursor:pointer;box-shadow:0 10px 30px -12px rgba(5,195,221,.8);" style-hover="background:#2ad4ec;">{{ btnLabel }}</button>
+        <p style="font-size:12.5px;color:#7A8D9C;text-align:center;">Te respondemos en menos de 24 horas hábiles. Tus datos están protegidos.</p>
+      </form>
+      </sc-if>
+      <sc-if value="{{ sent }}" hint-placeholder-val="{{ false }}">
+      <div style="border:1px solid rgba(5,195,221,.4);border-radius:18px;background:linear-gradient(160deg,rgba(5,195,221,.1),rgba(255,255,255,.015));padding:56px 36px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;min-height:520px;justify-content:center;">
+        <div style="width:58px;height:58px;border-radius:50%;border:1px solid rgba(5,195,221,.5);display:flex;align-items:center;justify-content:center;"><span style="color:#05c3dd;font-size:26px;">✓</span></div>
+        <h2 style="font-family:'Barlow Semi Condensed',sans-serif;font-weight:600;font-size:27px;color:#fff;">¡Gracias por escribirnos!</h2>
+        <p style="font-size:15.5px;line-height:1.6;color:#9FB0C0;max-width:340px;">Hemos recibido tu mensaje. Un especialista de Sirius 8135 te contactará en menos de 24 horas hábiles.</p>
+      </div>
+      </sc-if>
+    </div>
+    <!-- info -->
+    <div style="flex:1 1 340px;min-width:280px;">
+      <div style="border:1px solid rgba(255,255,255,.09);border-radius:18px;overflow:hidden;background:rgba(255,255,255,.018);margin-bottom:18px;">
+        <div style="display:flex;align-items:flex-start;gap:16px;padding:22px;border-bottom:1px solid rgba(255,255,255,.07);"><span style="color:#5e8e86;font-size:15px;margin-top:1px;">◎</span><div><div style="font-size:12px;font-family:'Barlow Semi Condensed',sans-serif;font-weight:500;letter-spacing:.12em;color:#7A8D9C;margin-bottom:6px;text-transform:uppercase;">Dirección</div><div style="font-size:15px;color:#fff;font-weight:500;line-height:1.5;">Carrera 34 # 4D-80, Oficina 407</div><div style="font-size:13.5px;color:#9FB0C0;">Edificio San Fernando · Cali, Colombia</div></div></div>
+        <div style="display:flex;align-items:flex-start;gap:16px;padding:22px;border-bottom:1px solid rgba(255,255,255,.07);"><span style="color:#5e8e86;font-size:15px;margin-top:1px;">✆</span><div><div style="font-size:12px;font-family:'Barlow Semi Condensed',sans-serif;font-weight:500;letter-spacing:.12em;color:#7A8D9C;margin-bottom:6px;text-transform:uppercase;">Teléfono</div><div style="font-size:15px;color:#fff;font-weight:500;">+57 (302) 297 8759</div></div></div>
+        <div style="display:flex;align-items:flex-start;gap:16px;padding:22px;border-bottom:1px solid rgba(255,255,255,.07);"><span style="color:#5e8e86;font-size:15px;margin-top:1px;">✉</span><div><div style="font-size:12px;font-family:'Barlow Semi Condensed',sans-serif;font-weight:500;letter-spacing:.12em;color:#7A8D9C;margin-bottom:6px;text-transform:uppercase;">Correo</div><div style="font-size:15px;color:#fff;font-weight:500;">contacto@sirius8135.com</div></div></div>
+        <div style="display:flex;align-items:flex-start;gap:16px;padding:22px;"><span style="color:#5e8e86;font-size:15px;margin-top:1px;">◴</span><div><div style="font-size:12px;font-family:'Barlow Semi Condensed',sans-serif;font-weight:500;letter-spacing:.12em;color:#7A8D9C;margin-bottom:6px;text-transform:uppercase;">Web</div><div style="font-size:15px;color:#fff;font-weight:500;">www.sirius8135.com</div></div></div>
+      </div>
+      <a href="https://wa.me/573022978759" target="_blank" style="display:flex;align-items:center;justify-content:center;gap:10px;font-size:15.5px;font-weight:600;color:#121f32;padding:15px;border-radius:11px;background:#05c3dd;box-shadow:0 8px 24px -10px rgba(5,195,221,.6);" style-hover="background:#2ad4ec;"><span style="font-size:17px;">✆</span> Escríbenos por WhatsApp</a>
+    </div>
+  </div>
+  <!-- mapa -->
+  <div style="max-width:1240px;margin:0 auto;padding:0 32px 72px;">
+    <div style="font-family:'Barlow Semi Condensed',sans-serif;font-size:12px;font-weight:500;letter-spacing:.12em;color:#7A8D9C;margin-bottom:16px;text-transform:uppercase;">Ubicación</div>
+    <div style="border:1px solid rgba(255,255,255,.09);border-radius:16px;overflow:hidden;height:320px;position:relative;">
+      <iframe title="Ubicación Sirius 8135 — Cali" src="https://maps.google.com/maps?q=Edificio%20San%20Fernando%2C%20Carrera%2034%20%234D-80%2C%20Cali%2C%20Colombia&z=16&output=embed" width="100%" height="100%" style="border:0;display:block;filter:grayscale(.3) contrast(1.05);" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    </div>
+  </div>
+</section>
+
+<!-- CTA CIERRE (dark + nodes) -->
+<section style="position:relative;overflow:hidden;background:radial-gradient(120% 100% at 50% 0%,#1b2c42,#121f32 60%);border-top:1px solid rgba(255,255,255,.06);">
+  <svg width="100%" height="100%" viewBox="0 0 1200 380" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;opacity:.5;pointer-events:none;">
+    <g stroke="#05c3dd" stroke-width="1" opacity=".2"><line x1="140" y1="110" x2="360" y2="60"/><line x1="360" y1="60" x2="560" y2="170"/><line x1="560" y1="170" x2="820" y2="90"/><line x1="820" y1="90" x2="1060" y2="200"/></g>
+    <g fill="#05c3dd"><circle cx="140" cy="110" r="3"/><circle cx="360" cy="60" r="2.5"/><circle cx="560" cy="170" r="3.5"/><circle cx="820" cy="90" r="3"/><circle cx="1060" cy="200" r="2.5"/></g>
+  </svg>
+  <div style="position:relative;max-width:880px;margin:0 auto;padding:88px 32px;text-align:center;">
+    <h2 style="font-family:'Barlow Semi Condensed',sans-serif;font-weight:600;font-size:46px;line-height:1.04;letter-spacing:-.01em;color:#fff;margin-bottom:18px;text-wrap:balance;">La señal que anticipa el cambio.</h2>
+    <p style="font-size:17px;line-height:1.6;color:#9FB0C0;max-width:520px;margin:0 auto 30px;">Da el primer paso hacia una organización que decide más rápido y compite mejor.</p>
+    <a href="#" onClick="{{ scrollTop }}" style="display:inline-flex;align-items:center;gap:9px;font-size:16px;font-weight:600;color:#121f32;padding:15px 28px;border-radius:9px;background:#05c3dd;box-shadow:0 10px 30px -10px rgba(5,195,221,.8);" style-hover="background:#2ad4ec;">Agenda un diagnóstico →</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer style="position:relative;overflow:hidden;background:#0d1827;border-top:1px solid rgba(255,255,255,.07);">
+  <div style="max-width:1240px;margin:0 auto;padding:64px 32px 32px;position:relative;">
+    <div style="text-align:center;margin-bottom:44px;">
+      <a href="/" style="display:inline-flex;align-items:center;gap:4px;"><img src="/img/logo-blanco.png" alt="SiRIUS·8135" style="height:38px;width:auto;display:block;margin:0 auto;" /></a>
+      <div style="font-family:'Barlow Semi Condensed',sans-serif;font-size:13px;font-weight:500;letter-spacing:.18em;color:#05c3dd;margin-top:14px;text-transform:uppercase;">La señal que anticipa el cambio</div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:24px;justify-content:center;margin-bottom:36px;">
+      <span style="display:inline-flex;align-items:center;gap:9px;font-size:14.5px;color:#9FB0C0;"><span style="color:#5e8e86;">◎</span> Carrera 34 # 4D-80, Of. 407, Edificio San Fernando — Cali, Colombia</span>
+      <span style="display:inline-flex;align-items:center;gap:9px;font-size:14.5px;color:#9FB0C0;"><span style="color:#5e8e86;">✆</span> +57 (302) 297 8759</span>
+      <span style="display:inline-flex;align-items:center;gap:9px;font-size:14.5px;color:#9FB0C0;"><span style="color:#5e8e86;">✉</span> contacto@sirius8135.com</span>
+    </div>
+    <div style="height:1px;background:linear-gradient(90deg,transparent,rgba(5,195,221,.5),transparent);margin-bottom:28px;"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:center;">
+      <nav style="display:flex;gap:26px;flex-wrap:wrap;">
+        <a href="/" style="font-size:14px;color:#9FB0C0;" style-hover="color:#fff;">Inicio</a>
+        <a href="/nosotros/" style="font-size:14px;color:#9FB0C0;" style-hover="color:#fff;">Nosotros</a>
+        <a href="/servicios/" style="font-size:14px;color:#9FB0C0;" style-hover="color:#fff;">Servicios</a>
+        <a href="/contacto/" style="font-size:14px;color:#9FB0C0;" style-hover="color:#fff;">Contacto</a>
+      </nav>
+      <span style="font-family:'Barlow Semi Condensed',sans-serif;font-size:13.5px;letter-spacing:.06em;color:#05c3dd;">www.sirius8135.com</span>
+    </div>
+    <div style="margin-top:24px;padding-top:20px;border-top:1px solid rgba(255,255,255,.06);text-align:center;"><span style="font-size:13px;color:#5E7180;">© 2026 Sirius 8135 S.A.S. Todos los derechos reservados.</span></div>
+  </div>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  // ⚠️ Reemplaza esta clave por la tuya de https://web3forms.com (asociada a contacto@sirius8135.com)
+  ACCESS_KEY = '94df515b-9c88-4d38-9bc6-b7f914b58dc4';
+  state = { sent: false, sending: false, form: { correo: '', nombre: '', apellidos: '', empresa: '', industria: '', pais: '', ciudad: '', interes: 'IA y Automatización', mensaje: '' } };
+  set(field) {
+    return (e) => {
+      const v = e.target.value;
+      this.setState((s) => ({ form: { ...s.form, [field]: v } }));
+    };
+  }
+  renderVals() {
+    return {
+      sent: this.state.sent,
+      notSent: !this.state.sent,
+      form: this.state.form,
+      onCorreo: this.set('correo'),
+      onNombre: this.set('nombre'),
+      onApellidos: this.set('apellidos'),
+      onEmpresa: this.set('empresa'),
+      onIndustria: this.set('industria'),
+      onPais: this.set('pais'),
+      onCiudad: this.set('ciudad'),
+      onInteres: this.set('interes'),
+      onMensaje: this.set('mensaje'),
+      sending: this.state.sending,
+      btnLabel: this.state.sending ? 'Enviando…' : 'Enviar mensaje',
+      submit: async (e) => {
+        e.preventDefault();
+        if (this.state.sending) return;
+        const f = this.state.form;
+        this.setState({ sending: true });
+        try {
+          const res = await fetch('https://api.web3forms.com/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              access_key: this.ACCESS_KEY,
+              subject: 'Nuevo contacto desde sirius8135.com',
+              from_name: 'Sitio web Sirius 8135',
+              replyto: f.correo,
+              'Correo empresa': f.correo,
+              'Nombre': f.nombre,
+              'Apellidos': f.apellidos,
+              'Empresa': f.empresa,
+              'Industria': f.industria,
+              'País': f.pais,
+              'Ciudad': f.ciudad,
+              'Línea de interés': f.interes,
+              'Mensaje': f.mensaje,
+            }),
+          });
+          const data = await res.json();
+          if (data.success) {
+            this.setState({ sent: true, sending: false });
+          } else {
+            this.setState({ sending: false });
+            window.alert('No pudimos enviar tu mensaje. Escríbenos a contacto@sirius8135.com o por WhatsApp.');
+          }
+        } catch (err) {
+          this.setState({ sending: false });
+          window.alert('No pudimos enviar tu mensaje. Revisa tu conexión o escríbenos a contacto@sirius8135.com.');
+        }
+      },
+      scrollTop: (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+    };
+  }
+}
+</script>
+</body>
+</html>

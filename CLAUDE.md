@@ -12,14 +12,13 @@ Portal web de Sirius 8135 (IA e Industria 4.0, Colombia), en español (es-CO). E
 ## Preferencias del usuario
 
 - **Idioma:** responder siempre en español. El código también usa identificadores y comentarios en español (`crearMundo`, `reducido`, `colocarHero`); seguir esa convención.
-- **Flujo de cada tarea:**
-  1. Crear una rama nueva desde `main`.
-  2. Hacer commit.
-  3. Hacer push de la rama.
-  4. Integrarla con `git merge --ff-only` en `main`.
-  5. Hacer push de `main`.
-  6. Borrar la rama, local y remota.
-  7. Verificar que Pages publicó el commit (ver Comandos).
+- **Ramas: todo el trabajo va en `dev`.** No se crean ramas por tarea. Ahí se hacen los cambios y los experimentos, y `main` solo recibe lo que el usuario aprueba.
+  1. Trabajar siempre en `dev`.
+  2. Al terminar cada cambio, hacer commit y push de `dev`.
+  3. No llevar nada a `main` sin una aprobación explícita del usuario. Que un cambio esté terminado o funcione no cuenta como aprobación.
+  4. Con la aprobación, integrar `dev` en `main`: `git checkout main`, luego `git merge --ff-only dev`, luego `git push origin main`, y volver a `dev`. Después, verificar que Pages publicó el commit (ver Comandos).
+  5. Si el usuario aprueba solo una parte de lo que hay en `dev`, preguntarle cómo llevar esa parte antes de tocar `main`; por ejemplo, con `cherry-pick`.
+- **`main` nunca recibe commits directos.** Así, integrar `dev` siempre es un avance rápido (fast-forward).
 - **Mensajes de commit:** en español. El título sigue el formato `Área: qué cambia` (p. ej. `Visualización: cielos HDRI y texturas reales en el valle`). El cuerpo explica el porqué y, si aplica, las mediciones.
 - **Documentación:** tras un cambio importante, agregar una sección fechada al final de `docs/diagnostico-final.md` con lo que se hizo, las mediciones de antes y después y lo que se descartó. `docs/diagnostico-inicial.md` es el punto de partida del rediseño.
 - **Evaluar antes de ejecutar:** si el usuario pide valorar un enfoque, primero medir y responder con datos y un plan. Implementar solo cuando lo confirme.

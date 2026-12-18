@@ -135,3 +135,39 @@ La escena pasó de materiales procedurales a recursos fotográficos con licencia
 - **Árboles urbanos**: copas hechas de racimos de hojas fotográficas (ambientCG) con transparencia, normales de hoja y transluminiscencia a contraluz.
 - La niebla toma el color real del horizonte de cada panorama, para que las montañas se fundan con el cielo.
 - Mientras cargan los recursos, la escena se ve con los materiales procedurales; las imágenes de los proyectos se generan cuando ya cargó todo.
+
+## Optimización de rendimiento en Visualización (diciembre 2026)
+
+Medición previa en el navegador (AMD Radeon 780M integrada, imagen interna de 1897 × 914 px): cada cuadro costaba 21–25 ms y la página mostraba 40–46 cuadros por segundo. El costo no estaba en los polígonos sino en los pases por píxel:
+
+| Componente | Costo por cuadro |
+|---|---|
+| Antialiasing multimuestra 4× sobre búfer de media precisión | ~7,8 ms |
+| Oclusión ambiental (redibujaba toda la escena, bosque incluido) | ~6,8 ms |
+| Bosque (7,6 millones de triángulos, 96 % del total) | ~3,2 ms |
+| Resplandor (bloom) | ~2,5 ms |
+| Sombras (se recalculaban dos veces por cuadro) | ~2,3 ms |
+
+Visibilidad: en 3763 encuadres (el héroe en cuatro tipos de pantalla con el ratón en los extremos, el visor RV y las capturas), el 74 % del bosque aparece en algún momento, pero cada cuadro muestra en promedio solo el 4 %. Por eso la ganancia está en descartar por cuadro, no solo en eliminar de una vez lo que nunca se ve.
+
+Cambios:
+
+- **Lo que nunca se ve no se modela**: `encuadresPosibles()` (en `app.js`) arma la lista de encuadres con las mismas funciones que mueven la cámara, y `crearMundo` descarta los árboles y las parcelas de terreno que no caen en ninguno (de 22 000 árboles quedan 17 343; de 100 parcelas de terreno, 80). El giro lento de la órbita ahora va y vuelve dentro de ±0,35 rad para que esa lista sea finita.
+- **Lo que no está en cámara no se dibuja**: bosque, terreno y árboles urbanos van por parcelas, y el motor descarta en cada cuadro las que quedan fuera.
+- **Detalle según la distancia**: más allá de 340 unidades el bosque usa la misma silueta con menos caras.
+- **Sombras en caché**: se recalculan solo cuando cambian el sol, los volúmenes, el edificio que crece o llegan las texturas.
+- **Oclusión ambiental solo donde se nota**: limitada a la ciudad y sus laderas; el bosque y las montañas lejanas no entran en ese pase.
+- **SMAA en lugar de multimuestreo 4×**: la diferencia solo se aprecia ampliando la imagen (bordes de losas algo menos suaves). El móvil, que antes no tenía antialiasing, ahora lo tiene.
+- **Resolución adaptativa**: si el equipo no sostiene ~55 cuadros por segundo, la imagen interna baja por pasos hasta 72 % y vuelve a subir cuando hay margen. Con el temporizador de la GPU disponible no baja por lentitudes ajenas al dibujo. Las capturas de proyectos siempre salen a resolución completa.
+
+Resultado (mismo equipo, comparación directa con la versión anterior):
+
+| Etapa | Antes | Después |
+|---|---|---|
+| Volumetría | 22,5 ms · 44 fps | 12,1 ms · 60 fps |
+| Materiales y luz | 25,1 ms · 40 fps | 11,7 ms · 60 fps |
+| Recorrido | 21,1 ms · 46 fps | 9,9 ms · 60 fps |
+
+Triángulos por cuadro: de 15,9 millones a 1,0–1,4 millones. La comparación píxel a píxel con cámaras idénticas da una diferencia media de ~3/255 (del orden del grano de película) y menos de 0,2 % de píxeles con diferencias notorias, concentradas en el resplandor de faroles y estelas de autos. Costo de arranque del descarte: ~85 ms una sola vez.
+
+Descartado: que la oclusión ambiental reutilice la profundidad del pase principal (ahorraba ~2 ms, pero generaba vetas visibles en las montañas por falta de precisión a distancia).

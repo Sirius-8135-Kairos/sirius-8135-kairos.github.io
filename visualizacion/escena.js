@@ -10,6 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 /* Recursos fotográficos (CC0): cielos HDRI y texturas PBR de Poly Haven, hojas de ambientCG.
@@ -141,8 +142,30 @@ function lienzo(w, h, dibujar, srgb = true) {
   return t;
 }
 
-export function crearMundo({ movil = false } = {}) {
+/* encuadres: lista de THREE.Frustum con todo lo que la página puede llegar a mostrar.
+   Lo que no cae en ninguno no se modela; sin lista, todo cuenta como visible. */
+export function crearMundo({ movil = false, encuadres = null } = {}) {
   const r = azar(8135);
+
+  const cajaVista = new THREE.Box3(), centroVista = new THREE.Vector3();
+  function seVe(caja) {
+    if (!encuadres) return true;
+    // margen que crece con la distancia: cubre el paso entre un encuadre muestreado y el siguiente
+    caja.getCenter(centroVista);
+    cajaVista.copy(caja).expandByScalar(6 + 0.03 * Math.hypot(centroVista.x, centroVista.z));
+    return encuadres.some((f) => f.intersectsBox(cajaVista));
+  }
+  // Agrupa elementos por parcelas cuadradas del plano: cada parcela es una malla con su propia
+  // esfera envolvente, y el motor deja de dibujar las que quedan fuera de cámara en cada cuadro.
+  function enParcelas(lista, tam) {
+    const grupos = new Map();
+    lista.forEach((el) => {
+      const clave = `${Math.floor(el.x / tam)},${Math.floor(el.z / tam)}`;
+      if (!grupos.has(clave)) grupos.set(clave, []);
+      grupos.get(clave).push(el);
+    });
+    return [...grupos.values()];
+  }
 
   /* ---------- Recursos fotográficos ---------- */
   const fotos = { value: 0 }; // 0 hasta que todo cargue: los shaders se quedan con lo procedural
@@ -412,7 +435,7 @@ export function crearMundo({ movil = false } = {}) {
     suelo: new THREE.MeshStandardMaterial({ map: texSuelo, normalMap: FOTO.asfalto.n, roughness: 0.92, transparent: true, opacity: 0 }),
     terreno: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true, transparent: true, opacity: 0 }),
     hojas: new THREE.MeshStandardMaterial({ color: 0xffffff, map: FOTO.hojas.c, alphaMap: FOTO.hojas.a, normalMap: FOTO.hojas.n, normalScale: new THREE.Vector2(0.7, 0.7),
-      alphaTest: 0.42, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true, roughness: 0.72, transparent: true, opacity: 0 }),
+      alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, roughness: 0.72, transparent: true, opacity: 0 }),
     agua: new THREE.MeshStandardMaterial({ color: 0x0a1a20, roughness: 0.04, metalness: 0, normalMap: texOlas, normalScale: new THREE.Vector2(0.35, 0.35), transparent: true, opacity: 0 }),
     bosque: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, vertexColors: true, transparent: true, opacity: 0 }),
     copa: new THREE.MeshStandardMaterial({ color: 0x3d4d39, roughness: 0.92, vertexColors: true, transparent: true, opacity: 0 }),
@@ -772,9 +795,37 @@ ${GLSL_DETALLE}
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const terreno = new THREE.Mesh(g, mat.terreno);
-    terreno.receiveShadow = true;
-    escena.add(terreno);
+    // El terreno va por parcelas de la malla: el motor descarta las que quedan fuera de cámara
+    // y las que ningún encuadre de la página muestra ni siquiera se crean.
+    // (geoTerreno completo se conserva para sueloEn: los árboles y las casas se apoyan en él)
+    const PARCELA = SEG / 10, n = PARCELA + 1;
+    const tri = [];
+    for (let j = 0; j < PARCELA; j++) for (let i = 0; i < PARCELA; i++) {
+      const a = j * n + i, b = a + n;
+      tri.push(a, b, a + 1, b, b + 1, a + 1); // misma diagonal que PlaneGeometry
+    }
+    const indice = new THREE.Uint16BufferAttribute(tri, 1); // un solo índice para todas las parcelas
+    for (let pj = 0; pj < SEG; pj += PARCELA) for (let pi = 0; pi < SEG; pi += PARCELA) {
+      const sub = new THREE.BufferGeometry();
+      ['position', 'normal', 'color'].forEach((nombre) => {
+        const fuente = g.attributes[nombre].array, datos = new Float32Array(n * n * 3);
+        for (let j = 0; j < n; j++) {
+          const k = ((pj + j) * (SEG + 1) + pi) * 3;
+          datos.set(fuente.subarray(k, k + n * 3), j * n * 3);
+        }
+        sub.setAttribute(nombre, new THREE.BufferAttribute(datos, 3));
+      });
+      sub.setIndex(indice);
+      sub.computeBoundingBox();
+      sub.computeBoundingSphere();
+      if (!seVe(sub.boundingBox)) continue;
+      const parcela = new THREE.Mesh(sub, mat.terreno);
+      parcela.receiveShadow = true;
+      // la oclusión ambiental es de contacto: en las montañas lejanas no aporta y se ahorra ese pase
+      const bb = sub.boundingBox;
+      if (Math.hypot(Math.max(0, bb.min.x, -bb.max.x), Math.max(0, bb.min.z, -bb.max.z)) > 260) parcela.userData.sinAO = true;
+      escena.add(parcela);
+    }
   }
   const lago = new THREE.Mesh(new THREE.PlaneGeometry(LAGO.r * 3.2, LAGO.r * 2.4), mat.agua);
   lago.rotation.x = -Math.PI / 2;
@@ -805,12 +856,12 @@ ${GLSL_DETALLE}
     return terminarCopa(mergeGeometries(partes), 0.32);
   }
   // Conífera: pisos de ramas cónicos, cada vez más estrechos
-  function geoConifera(semilla) {
+  function geoConifera(semilla, radiales = 10, alturas = 2) {
     const q = azar(semilla), partes = [];
     const pisos = 5;
     for (let k = 0; k < pisos; k++) {
       const u = k / pisos, rad = 0.5 * (1 - u * 0.78), alto = 0.36;
-      const g = new THREE.ConeGeometry(rad, alto, 10, 2);
+      const g = new THREE.ConeGeometry(rad, alto, radiales, alturas);
       g.deleteAttribute('uv'); g.deleteAttribute('normal');
       const pos = g.attributes.position;
       for (let i = 0; i < pos.count; i++) {
@@ -840,6 +891,8 @@ ${GLSL_DETALLE}
     return g;
   }
   const GEO_FRONDOSO_LEJOS = geoFrondoso(17, 1), GEO_CONIFERA = geoConifera(29);
+  // misma silueta con menos caras, para los árboles a cientos de metros (ahí la niebla ya suaviza el detalle)
+  const GEO_FRONDOSO_MIN = geoFrondoso(17, 0), GEO_CONIFERA_MIN = geoConifera(29, 6, 1);
 
   // Copa de tarjetas: racimos de hojas fotográficas repartidos en un elipsoide.
   // Las normales apuntan hacia afuera de la copa (luz de volumen, no de plano) y el color guarda la oclusión.
@@ -899,26 +952,31 @@ ${GLSL_DETALLE}
   CALLES.filter((c) => Math.abs(c) <= 50).forEach((c) => {
     for (let t = -70; t <= 70; t += 6) { if (Math.abs(t) > 23 && !(c === 20 && Math.abs(t) < 40)) { sembrar(t, c + 3.6); sembrar(c - 3.6, t); } }
   });
-  const copas = new THREE.InstancedMesh(GEO_COPA_HOJAS, mat.hojas, arboles.length);
-  copas.userData.sinAO = true; // las tarjetas no deben oscurecer la oclusión ambiental como si fueran sólidas
-  const troncos = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.1, 1, 6), mat.tronco, arboles.length);
+  // Árboles urbanos por parcelas de 60 unidades: a la altura de los ojos, la mayoría queda fuera de cámara
+  const GEO_TRONCO = new THREE.CylinderGeometry(0.06, 0.1, 1, 6);
   {
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), eY = new THREE.Vector3(0, 1, 0);
-    const c = new THREE.Color();
-    arboles.forEach((a, i) => {
+    const q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), eY = new THREE.Vector3(0, 1, 0);
+    arboles.forEach((a) => {
       const alto = 1.9 * a.s;
-      troncos.setMatrixAt(i, m4.compose(v.set(a.x, alto / 2, a.z), q.identity(), s.set(1, alto, 1)));
+      a.tronco = new THREE.Matrix4().compose(v.set(a.x, alto / 2, a.z), q.identity(), s.set(1, alto, 1));
       const ancho = (2.4 + r() * 0.6) * a.s;
       q.setFromAxisAngle(eY, r() * 6.28);
-      copas.setMatrixAt(i, m4.compose(v.set(a.x, alto * 0.62, a.z), q, s.set(ancho, (2 + r() * 0.5) * a.s, ancho)));
-      copas.setColorAt(i, c.setRGB(0.62 + r() * 0.3, 0.64 + r() * 0.26, 0.52 + r() * 0.26));
+      a.copa = new THREE.Matrix4().compose(v.set(a.x, alto * 0.62, a.z), q, s.set(ancho, (2 + r() * 0.5) * a.s, ancho));
+      a.color = new THREE.Color().setRGB(0.62 + r() * 0.3, 0.64 + r() * 0.26, 0.52 + r() * 0.26);
+    });
+    enParcelas(arboles, 60).forEach((grupo) => {
+      const copas = new THREE.InstancedMesh(GEO_COPA_HOJAS, mat.hojas, grupo.length);
+      const troncos = new THREE.InstancedMesh(GEO_TRONCO, mat.tronco, grupo.length);
+      grupo.forEach((a, i) => { copas.setMatrixAt(i, a.copa); copas.setColorAt(i, a.color); troncos.setMatrixAt(i, a.tronco); });
+      copas.userData.sinAO = true; // las tarjetas no deben oscurecer la oclusión ambiental como si fueran sólidas
+      copas.castShadow = troncos.castShadow = copas.receiveShadow = true;
+      escena.add(copas, troncos);
     });
   }
-  copas.castShadow = troncos.castShadow = true;
-  copas.receiveShadow = true;
-  escena.add(copas, troncos);
 
   /* ---------- Bosque en los cerros ---------- */
+  // Solo se plantan los árboles que algún encuadre de la página llega a mostrar. Se dibujan por
+  // parcelas de 160 unidades, con dos niveles de detalle según la distancia a la cámara.
   {
     const N = movil ? 6000 : 22000;
     const pinos = [], frondosos = [];
@@ -933,19 +991,53 @@ ${GLSL_DETALLE}
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), eY = new THREE.Vector3(0, 1, 0);
     const c = new THREE.Color();
     const verdes = [0x2a3a24, 0x31452a, 0x26351f, 0x3a4a2c, 0x2e3f2f];
-    const crear = (geo, lista, alto, ancho) => {
-      const im = new THREE.InstancedMesh(geo, mat.bosque, lista.length);
-      lista.forEach(([x, y, z, k], i) => {
-        q.setFromAxisAngle(eY, r() * 6.28);
-        im.setMatrixAt(i, m4.compose(v.set(x, y - 0.4, z), q, s.set(ancho * k, alto * k, ancho * k)));
-        im.setColorAt(i, c.set(verdes[Math.floor(r() * verdes.length)]).multiplyScalar(0.8 + r() * 0.4));
+    const ESPECIES = [
+      { cerca: GEO_CONIFERA, lejos: GEO_CONIFERA_MIN, alto: 5.6, ancho: 2.6 },
+      { cerca: GEO_FRONDOSO_LEJOS, lejos: GEO_FRONDOSO_MIN, alto: 3.8, ancho: 4.4 }
+    ];
+    // giro y color en el mismo orden de siempre: la semilla del resto de la escena no cambia
+    const plantar = (lista, especie) => lista.map(([x, y, z, k]) => ({ x, y, z, k, especie, giro: r() * 6.28, verde: verdes[Math.floor(r() * verdes.length)], tono: 0.8 + r() * 0.4 }));
+    const todos = [...plantar(pinos, 0), ...plantar(frondosos, 1)];
+    // 1) fuera los árboles que ningún encuadre ve, juzgados por celdas de 40 unidades
+    const caja = new THREE.Box3();
+    const visibles = enParcelas(todos, 40).filter((celda) => {
+      caja.makeEmpty();
+      celda.forEach((a) => {
+        const e = ESPECIES[a.especie], radio = (e.ancho * a.k) / 2;
+        caja.expandByPoint(v.set(a.x - radio, a.y - 0.4, a.z - radio));
+        caja.expandByPoint(v.set(a.x + radio, a.y - 0.4 + e.alto * a.k, a.z + radio));
       });
-      escena.add(im);
-      return im;
-    };
+      return seVe(caja);
+    }).flat();
+    // 2) parcelas de dibujo: cerca, la copa completa; lejos, la misma silueta con menos caras
+    const DETALLE = 340;
+    enParcelas(visibles, 160).forEach((grupo) => {
+      const centro = new THREE.Vector3();
+      grupo.forEach((a) => centro.add(v.set(a.x, a.y, a.z)));
+      centro.divideScalar(grupo.length);
+      const lod = new THREE.LOD();
+      lod.position.copy(centro);
+      lod.userData.sinAO = true; // a esta distancia la oclusión de contacto no se aprecia
+      const cerca = new THREE.Group(), lejos = new THREE.Group();
+      ESPECIES.forEach((e, especie) => {
+        const lista = grupo.filter((a) => a.especie === especie);
+        if (!lista.length) return;
+        const im = new THREE.InstancedMesh(e.cerca, mat.bosque, lista.length);
+        lista.forEach((a, i) => {
+          q.setFromAxisAngle(eY, a.giro);
+          im.setMatrixAt(i, m4.compose(v.set(a.x - centro.x, a.y - 0.4 - centro.y, a.z - centro.z), q, s.set(e.ancho * a.k, e.alto * a.k, e.ancho * a.k)));
+          im.setColorAt(i, c.set(a.verde).multiplyScalar(a.tono));
+        });
+        const min = new THREE.InstancedMesh(e.lejos, mat.bosque, lista.length);
+        min.instanceMatrix = im.instanceMatrix; // mismos árboles, mismos búferes en la GPU
+        min.instanceColor = im.instanceColor;
+        cerca.add(im); lejos.add(min);
+      });
+      lod.addLevel(cerca, 0);
+      lod.addLevel(lejos, DETALLE);
+      escena.add(lod);
+    });
     // el bosque está fuera del alcance de las sombras del sol: recibe luz y niebla, no proyecta
-    crear(GEO_CONIFERA, pinos, 5.6, 2.6);
-    crear(GEO_FRONDOSO_LEJOS, frondosos, 3.8, 4.4);
   }
 
   /* ---------- Faroles ---------- */
@@ -1200,18 +1292,23 @@ const ACABADO = {
 };
 
 /* Una vista = un renderizador con su propia cámara, posproceso y reflejos.
-   calidad 'alta': antialiasing multimuestra, oclusión ambiental (GTAO) y acabado de cámara. */
+   calidad 'alta': oclusión ambiental (GTAO). Ambas calidades usan antialiasing SMAA: sobre el
+   búfer de media precisión cuesta una fracción del multimuestreo y el borde se ve casi igual.
+   La resolución interna se adapta para sostener unos 60 cuadros por segundo. */
 export function crearVista(mundo, canvas, { dpr = 2, calidad = 'alta' } = {}) {
   const alta = calidad === 'alta';
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !alta, powerPreference: 'high-performance', preserveDrawingBuffer: false });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, dpr));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+  const ratioBase = Math.min(devicePixelRatio, dpr);
+  renderer.setPixelRatio(ratioBase);
   renderer.localClippingEnabled = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // el mapa de sombras se recalcula solo cuando cambia algo que lo afecta (ver render)
+  renderer.shadowMap.autoUpdate = false;
 
   const camara = new THREE.PerspectiveCamera(30, 1, 0.1, 3000);
-  const destino = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: alta ? 4 : 0 });
+  const destino = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
   const composer = new EffectComposer(renderer, destino);
   composer.addPass(new RenderPass(mundo.escena, camara));
   let gtao = null;
@@ -1219,7 +1316,9 @@ export function crearVista(mundo, canvas, { dpr = 2, calidad = 'alta' } = {}) {
     gtao = new GTAOPass(mundo.escena, camara, 1, 1);
     gtao.updateGtaoMaterial({ radius: 1.1, distanceExponent: 1.6, thickness: 1.2, scale: 1.25, samples: 16, distanceFallOff: 1, screenSpaceRadius: false });
     gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
-    // el cielo y las tarjetas de hojas no participan en la oclusión (no son superficies sólidas)
+    // la oclusión es de contacto: se calcula en la ciudad y sus laderas, no en las montañas lejanas
+    gtao.setSceneClipBox(new THREE.Box3(new THREE.Vector3(-300, -4, -230), new THREE.Vector3(300, 100, 230)));
+    // el cielo, las hojas, el bosque y el terreno lejano no entran en ese pase
     const ocultar = gtao.overrideVisibility.bind(gtao);
     gtao.overrideVisibility = () => { ocultar(); mundo.escena.traverse((o) => { if (o.userData.sinAO) o.visible = false; }); };
     composer.addPass(gtao);
@@ -1227,6 +1326,8 @@ export function crearVista(mundo, canvas, { dpr = 2, calidad = 'alta' } = {}) {
   const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.4, 0.6, 0.85);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  // antialiasing sobre la imagen ya revelada y antes del grano, que confundiría la detección de bordes
+  composer.addPass(new SMAAPass(1, 1));
   const acabado = new ShaderPass(ACABADO);
   composer.addPass(acabado);
 
@@ -1254,8 +1355,55 @@ export function crearVista(mundo, canvas, { dpr = 2, calidad = 'alta' } = {}) {
     camara.updateProjectionMatrix();
   }
 
-  function render(e) {
+  /* Resolución adaptativa: si el equipo no sostiene ~55 cuadros por segundo, la imagen interna baja
+     por pasos (hasta 72 % por lado) y vuelve a subir cuando hay margen; el lienzo no cambia de tamaño
+     en pantalla. Si el navegador expone el temporizador de la GPU, se usa para no bajar por lentitudes
+     ajenas al dibujo y para subir solo cuando el costo previsto cabe en el cuadro. */
+  const ESCALAS = [1, 0.9, 0.8, 0.72];
+  let nivel = 0;
+  const ritmo = { ultimo: 0, intervalos: [], gpu: [], espera: 0, castigo: 8000, subida: -1e9 };
+  const gl = renderer.getContext();
+  const reloj = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  const consultas = [];
+  const mediana = (l) => l.slice().sort((a, b) => a - b)[l.length >> 1];
+  function fijarRatio(pr) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); }
+  function fijarNivel(n) {
+    nivel = n;
+    fijarRatio(ratioBase * ESCALAS[n]);
+    tamano(ancho, alto);
+  }
+  function leerReloj() {
+    while (consultas.length && gl.getQueryParameter(consultas[0], gl.QUERY_RESULT_AVAILABLE)) {
+      const q = consultas.shift();
+      if (!gl.getParameter(reloj.GPU_DISJOINT_EXT)) ritmo.gpu.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6);
+      gl.deleteQuery(q);
+    }
+  }
+  function adaptar(ahora) {
+    const dt = ahora - ritmo.ultimo;
+    ritmo.ultimo = ahora;
+    if (dt > 0 && dt < 120) ritmo.intervalos.push(dt); // las pausas (sección fuera de vista) no cuentan
+    if (ritmo.intervalos.length < 40) return;
+    const intervalo = mediana(ritmo.intervalos), gpu = ritmo.gpu.length >= 10 ? mediana(ritmo.gpu) : null;
+    ritmo.intervalos = []; ritmo.gpu = [];
+    if (intervalo > 19.5 && (gpu === null || gpu > 14) && nivel < ESCALAS.length - 1) {
+      // si hay que bajar justo después de haber subido, esa subida no cabía: la próxima espera el doble
+      if (ahora - ritmo.subida < 6000) ritmo.castigo = Math.min(ritmo.castigo * 2, 120000);
+      fijarNivel(nivel + 1);
+      ritmo.espera = ahora + ritmo.castigo;
+    } else if (nivel > 0 && intervalo < 17.6 && ahora > ritmo.espera) {
+      const k = ESCALAS[nivel - 1] / ESCALAS[nivel];
+      if (gpu === null || gpu * k * k < 13) { fijarNivel(nivel - 1); ritmo.subida = ahora; } // el costo crece con los píxeles
+    }
+  }
+
+  let claveSombras = '';
+  function render(e, medir = true) {
     const luz = mundo.aplicar(e);
+    // sombras: cambian con el sol, con la aparición de los volúmenes, con el edificio que crece
+    // y cuando llegan las texturas (las hojas proyectan su recorte)
+    const clave = `${e.sol.toFixed(2)}|${e.volumen.toFixed(3)}|${(e.crecer ?? 1).toFixed(3)}|${mundo.conFotos}`;
+    if (clave !== claveSombras) { renderer.shadowMap.needsUpdate = true; claveSombras = clave; }
     let mejor = entornos[0];
     entornos.forEach((x) => { if (Math.abs(x.el - e.sol) < Math.abs(mejor.el - e.sol)) mejor = x; });
     mundo.escena.environment = mejor.tex;
@@ -1273,22 +1421,31 @@ export function crearVista(mundo, canvas, { dpr = 2, calidad = 'alta' } = {}) {
     acabado.enabled = e.material > 0.02;
     acabado.uniforms.uGrano.value = 0.035 * e.material;
     acabado.uniforms.uSemilla.value = (acabado.uniforms.uSemilla.value + 0.137) % 1;
+    const q = reloj && medir && consultas.length < 4 ? gl.createQuery() : null;
+    if (q) gl.beginQuery(reloj.TIME_ELAPSED_EXT, q);
     composer.render();
+    if (q) { gl.endQuery(reloj.TIME_ELAPSED_EXT); consultas.push(q); }
+    if (medir) {
+      if (reloj) leerReloj();
+      adaptar(performance.now());
+    }
   }
 
   function captura(e, colocar, w, h) {
     const prev = [ancho, alto];
     const vo = camara.view ? { ...camara.view } : null;
     camara.clearViewOffset();
+    if (nivel) fijarRatio(ratioBase); // las capturas siempre a resolución completa
     tamano(w, h);
     colocar(camara);
     camara.updateProjectionMatrix();
-    render(e);
+    render(e, false);
     const url = canvas.toDataURL('image/jpeg', 0.86);
+    if (nivel) fijarRatio(ratioBase * ESCALAS[nivel]);
     tamano(prev[0], prev[1]);
     if (vo && vo.enabled) camara.setViewOffset(vo.fullWidth, vo.fullHeight, vo.offsetX, vo.offsetY, vo.width, vo.height);
     return url;
   }
 
-  return { renderer, camara, tamano, render, captura, get ancho() { return ancho; }, get alto() { return alto; } };
+  return { renderer, camara, tamano, render, captura, get ancho() { return ancho; }, get alto() { return alto; }, get escala() { return ESCALAS[nivel]; } };
 }

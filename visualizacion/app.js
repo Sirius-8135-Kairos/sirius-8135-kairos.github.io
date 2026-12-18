@@ -189,10 +189,13 @@ function interfazHero(p, camara, e) {
 const V = THREE.Vector3;
 const OJO_HERO = new V(8, 0.56, 28), MIRA_HERO = new V(-1.6, 10.5, 0);
 const tmpA = new V(), tmpM = new V();
-function colocarHero(cam, p, t, raton, ancho, alto) {
+// giro lento de la órbita: va y vuelve dentro de un rango fijo, así los encuadres posibles se pueden acotar
+const DERIVA = 0.35;
+const derivaHero = (t) => (reducido ? 0 : Math.sin(t * 0.03) * DERIVA);
+function colocarHero(cam, p, t, raton, ancho, alto, deriva = derivaHero(t)) {
   const a = suave(0, 0.74, p), rec = suave(0.76, 0.96, p);
   const vertical = ancho / alto < 0.8, angosto = ancho < 900;
-  const giro = mezcla(-0.9, 0.2, a) + (reducido ? 0 : t * 0.012) * (1 - rec) + raton.x * 0.28 * (1 - rec);
+  const giro = mezcla(-0.9, 0.2, a) + deriva * (1 - rec) + raton.x * 0.28 * (1 - rec);
   const elev = mezcla(0.46, 0.15, a) - raton.y * 0.05 * (1 - rec);
   const radio = mezcla(84, 62, a) * (vertical ? 1.95 : angosto ? 1.3 : 1);
   const centro = tmpM.set(0, mezcla(10, 11, a), 0);
@@ -211,13 +214,6 @@ function colocarHero(cam, p, t, raton, ancho, alto) {
 /* ---------- Vista de gafas VR (estereoscópica) ---------- */
 const OJO_RV = new V(-12, 0.56, 25);
 const GIRO_RV = Math.atan2(10, -25);
-
-let mundo = null;
-try {
-  mundo = crearMundo({ movil });
-} catch (e) {
-  console.warn('No se pudo crear la escena 3D', e);
-}
 
 function iniciarHero() {
   const canvas = document.getElementById('escena');
@@ -300,7 +296,8 @@ function iniciarLente() {
     if (!reducido) mundo.moverAutos(t + 40);
     v.render({ volumen: 1, material: 1, sol, crecer: 1 });
     // misma imagen en cada ojo, con un leve desplazamiento de paralaje
-    const W = visible2d.width, H = visible2d.height, ojo = gl.width, par = Math.round(6 * dpr);
+    // cada ojo ocupa media pantalla aunque la imagen interna sea más chica (resolución adaptativa)
+    const W = visible2d.width, H = visible2d.height, ojo = Math.round(W / 2), par = Math.round(6 * dpr);
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     ctx.drawImage(gl, par, 0, ojo, H);
     ctx.drawImage(gl, W / 2 - par, 0, ojo, H);
@@ -322,6 +319,7 @@ const TOMAS = [
   { sol: -4, giro: 1.7, elev: 0.1, radio: 48 },
   { sol: 22, ojo: [-12, 0.56, 25], mira: [-2, 9, 0], fov: 62 }
 ];
+const TOMA_DESTACADA = { sol: 2, ojo: [10, 0.56, 30], mira: [-1, 11, 0], fov: 50 };
 function colocarToma(toma) {
   return (cam) => {
     if (toma.ojo) { cam.position.set(...toma.ojo); cam.fov = toma.fov; cam.lookAt(new V(...toma.mira)); }
@@ -342,7 +340,7 @@ function generarCapturas(v) {
   });
   const d = PROYECTOS[iDestacado];
   if (d && !d.posterDestacado && !d.poster) pendientes.push(() => {
-    d._renderAncho = v.captura({ volumen: 1, material: 1, sol: 2, crecer: 1 }, colocarToma({ sol: 2, ojo: [10, 0.56, 30], mira: [-1, 11, 0], fov: 50 }), 1680, 720);
+    d._renderAncho = v.captura({ volumen: 1, material: 1, sol: TOMA_DESTACADA.sol, crecer: 1 }, colocarToma(TOMA_DESTACADA), 1680, 720);
   });
   const esperar = window.requestIdleCallback || ((f) => setTimeout(f, 120));
   const siguiente = () => {
@@ -353,6 +351,49 @@ function generarCapturas(v) {
   };
   // las imágenes se renderizan cuando ya cargaron el cielo y las texturas fotográficas
   mundo.listo.then(() => setTimeout(() => esperar(siguiente), 600));
+}
+
+/* Todo lo que la página puede llegar a mostrar: el héroe en cualquier pantalla y con el ratón en
+   cualquier punto, el visor RV en cualquier dirección y las capturas de los proyectos. La escena no
+   modela lo que queda fuera de todos estos encuadres. Si cambian la cámara o las tomas, la lista
+   se recalcula sola porque usa las mismas funciones. */
+function encuadresPosibles() {
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 3000), m = new THREE.Matrix4(), lista = [];
+  const guardar = () => {
+    cam.updateMatrixWorld();
+    lista.push(new THREE.Frustum().setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)));
+  };
+  // Para cada rama de colocarHero basta la pantalla más ancha: con el mismo campo vertical,
+  // su encuadre contiene al de cualquier pantalla más angosta.
+  const PANTALLAS = [[3600, 1000], [890, 350], [960, 1220], [700, 890]]; // ancha, angosta apaisada, vertical, vertical angosta
+  for (const [w, h] of PANTALLAS) for (let i = 0; i <= 50; i++) for (const x of [-0.5, 0, 0.5]) for (const y of [-0.5, 0.5]) for (const d of [-DERIVA, 0, DERIVA]) {
+    cam.aspect = w / h; // en la página lo fija vista.tamano
+    colocarHero(cam, i / 50, 0, { x, y }, w, h, d);
+    guardar();
+  }
+  // visor RV: mirada en todo su recorrido (±0,75 rad, más la deriva) y cabeceo
+  cam.clearViewOffset(); cam.fov = 78; cam.aspect = 1.2; cam.updateProjectionMatrix();
+  for (let gx = -0.8; gx <= 0.801; gx += 0.1) for (let gy = -1; gy <= 1.001; gy += 0.5) {
+    const giro = GIRO_RV + gx, cabeceo = 0.34 - gy * 0.32;
+    cam.position.copy(OJO_RV);
+    cam.lookAt(tmpA.set(Math.sin(giro) * Math.cos(cabeceo), Math.sin(cabeceo), Math.cos(giro) * Math.cos(cabeceo)).add(OJO_RV));
+    guardar();
+  }
+  // capturas de los proyectos
+  [...TOMAS.map((t) => [t, 1280 / 720]), [TOMA_DESTACADA, 1680 / 720]].forEach(([toma, aspecto]) => {
+    cam.clearViewOffset(); cam.aspect = aspecto;
+    colocarToma(toma)(cam);
+    cam.updateProjectionMatrix();
+    guardar();
+  });
+  return lista;
+}
+
+let mundo = null;
+try {
+  mundo = crearMundo({ movil, encuadres: encuadresPosibles() });
+} catch (e) {
+  console.warn('No se pudo crear la escena 3D', e);
 }
 
 if (mundo) {

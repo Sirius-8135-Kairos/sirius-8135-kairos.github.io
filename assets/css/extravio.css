@@ -1,0 +1,32 @@
+/* Página no encontrada (404) */
+
+.extravio { min-height: 100vh; min-height: 100svh; }
+.extravio .entrada { max-width: 34rem; }
+.extravio__ruta { color: #fff; overflow-wrap: anywhere; }
+.extravio__sugerida { color: var(--cian); border-bottom: 1px solid rgba(5, 195, 221, .45); transition: border-color .3s; }
+.extravio__sugerida:hover { border-bottom-color: var(--cian); }
+
+/* Páginas del sitio: filas con líneas finas, toda la fila es el enlace */
+.rutas__titulo { font-size: clamp(1.6rem, 2.4vw, 2.1rem); margin-bottom: clamp(1.8rem, 4vh, 2.6rem); color: var(--gris); }
+.rutas { list-style: none; border-top: 1px solid var(--linea); }
+.rutas li { border-bottom: 1px solid var(--linea); }
+.ruta {
+  display: grid; grid-template-columns: minmax(11rem, 4fr) minmax(0, 8fr); gap: 1.5rem; align-items: baseline;
+  padding: clamp(1.3rem, 3vh, 1.9rem) 0;
+}
+.ruta strong {
+  position: relative; justify-self: start;
+  font-family: var(--display); font-size: clamp(1.6rem, 2.6vw, 2.3rem); font-weight: 300; line-height: 1.1; color: var(--texto);
+  transition: color .35s var(--suave);
+}
+.ruta strong::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -.3rem; height: 1px;
+  background: var(--cian); transform: scaleX(0); transform-origin: left; transition: transform .45s var(--suave);
+}
+.ruta span { color: var(--gris); max-width: 38em; }
+.ruta:hover strong, .ruta:focus-visible strong, .ruta.is-sugerida strong { color: var(--cian); }
+.ruta:hover strong::after, .ruta:focus-visible strong::after, .ruta.is-sugerida strong::after { transform: scaleX(1); }
+@media (max-width: 640px) {
+  .ruta { grid-template-columns: 1fr; gap: .45rem; }
+  .ruta span { font-size: .98rem; }
+}

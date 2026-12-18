@@ -49,7 +49,8 @@ python -m http.server 8000   # desde la raíz del repo → http://localhost:8000
 
 ### Portal (Inicio, Nosotros, Servicios, Contacto, Visualización)
 
-- **Páginas:** cada una es `<carpeta>/index.html`; Inicio está en la raíz. **La cabecera y el pie están copiados en las cinco páginas**: un cambio de menú o de pie se replica en todas.
+- **Páginas:** cada una es `<carpeta>/index.html`; Inicio está en la raíz. **La cabecera y el pie están copiados en las cinco páginas y en `404.html`**: un cambio de menú o de pie se replica en todas.
+- **`404.html`** (raíz): GitHub Pages la sirve en cualquier dirección que no exista, a cualquier profundidad, así que solo usa rutas absolutas. `assets/js/extravio.js` muestra la dirección pedida, sugiere la sección que más se le parece (tabla `SECCIONES`; si se agrega una página, hay que sumarla ahí y a la lista de `404.html`) y dibuja la señal que se apaga. `python -m http.server` no sirve esta página en rutas inexistentes; para probarla así hace falta un servidor que responda con `404.html`. Ojo: en Windows las rutas no distinguen mayúsculas, así que `/Servicios/` existe en local pero no en Pages.
 - **Carga común:** todas cargan, en este orden:
   1. Barlow y Barlow Semi Condensed (Google Fonts).
   2. Lenis (jsDelivr).

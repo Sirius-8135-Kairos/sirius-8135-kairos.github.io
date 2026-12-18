@@ -97,7 +97,7 @@ Imágenes:
 - `assets/css/<página>.css`: estilos propios de cada página.
 - `assets/js/sirius.js`: scroll suave, cabecera, menú móvil y filas con vista previa.
 - `assets/js/senal.js`, `brecha.js`, `servicios.js`, `constelacion.js`, `contacto.js`: piezas de cada página.
-- **La cabecera y el pie están copiados en las cinco páginas.** Si cambias un enlace del menú, cámbialo en todas: `index.html`, `nosotros/`, `servicios/`, `contacto/` y `visualizacion/`.
+- **La cabecera y el pie están copiados en las cinco páginas y en la página de error.** Si cambias un enlace del menú, cámbialo en todas: `index.html`, `nosotros/`, `servicios/`, `contacto/`, `visualizacion/` y `404.html`.
 
 ## Ajustes posteriores a las animaciones (diciembre 2026)
 
@@ -171,3 +171,14 @@ Resultado (mismo equipo, comparación directa con la versión anterior):
 Triángulos por cuadro: de 15,9 millones a 1,0–1,4 millones. La comparación píxel a píxel con cámaras idénticas da una diferencia media de ~3/255 (del orden del grano de película) y menos de 0,2 % de píxeles con diferencias notorias, concentradas en el resplandor de faroles y estelas de autos. Costo de arranque del descarte: ~85 ms una sola vez.
 
 Descartado: que la oclusión ambiental reutilice la profundidad del pase principal (ahorraba ~2 ms, pero generaba vetas visibles en las montañas por falta de precisión a distancia).
+
+## Página de error 404 (diciembre 2026)
+
+Antes, una dirección inexistente mostraba la página genérica de GitHub Pages, sin marca ni navegación. Ahora `404.html` mantiene la cabecera, el pie y el lenguaje visual del portal:
+
+- **Señal perdida**: un canal de monitoreo barre la pantalla como un osciloscopio. La señal llega viva hasta el punto donde debía estar la página, se vuelve errática (ámbar, el color de anomalía de la portada) y queda plana, con la marca "Sin señal". El cursor perturba la línea. Con movimiento reducido la señal se muestra fija.
+- **Dirección y sugerencia**: la página muestra la dirección pedida y, si se parece a una sección (`/contactenos`, `/Servicios/`, `/quienes-somos`, `/portafolio`…), sugiere esa sección y cambia el botón principal a "Ir a …".
+- **Páginas del sitio**: las cinco secciones con una línea de descripción cada una.
+- No se indexa (`noindex`) y todas sus rutas son absolutas, porque GitHub Pages la sirve en cualquier profundidad.
+
+Verificado en escritorio (1568 px), en móvil (390 px), con movimiento reducido y con direcciones largas; sin errores en consola.

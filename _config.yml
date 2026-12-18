@@ -3,3 +3,4 @@
 exclude:
   - docs
   - sirius-backup.zip
+  - CLAUDE.md

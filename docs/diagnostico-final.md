@@ -109,3 +109,17 @@ Imágenes:
 | Visualización | El contexto urbano pasa a ser una ciudad en un valle: relieve con cerros y montañas, bosque en las laderas, un lago, cultivos, barrios bajos que suben por las laderas, cubiertas verdes y a dos aguas, lotes ajardinados y un núcleo de torres más bajo que el proyecto. | Menos "cajas con ventanas" y más armonía entre ciudad y naturaleza, con más realismo. |
 
 Pendiente relacionado: la imagen `/img/visualizacion-recorrido.jpg` (usada en Inicio y Servicios) es una captura del entorno anterior; conviene regenerarla con el nuevo valle.
+
+## Realismo del valle en Visualización (diciembre 2026)
+
+Lumen (iluminación global de Unreal Engine 5) no existe en el navegador. La escena WebGL reproduce sus rasgos visibles con técnicas de tiempo real:
+
+- **Oclusión ambiental (GTAO)**: sombras de contacto en esquinas, bajo los árboles y en la unión de los edificios con el suelo.
+- **Luz de rebote**: una luz cálida opuesta al sol simula la luz que devuelven el suelo y las fachadas a las caras en sombra.
+- **Niebla exponencial de altura con dispersión solar**: la bruma se acumula en el fondo del valle, las cumbres se recortan y el aire se tiñe de cálido hacia el sol.
+- **Materiales físicos**: vidrio liso y reflectivo, marcos mates y ventanas rehundidas (mapas de rugosidad, metalicidad y relieve); asfalto y terreno con desgaste; lago con reflejo de Fresnel y oleaje.
+- **Vegetación con volumen**: copas de varios lóbulos con oclusión horneada y variación de follaje; coníferas por pisos; bosque denso con versión liviana para la distancia.
+- **Imagen**: antialiasing multimuestra, sombras de 4096 px sobre un área mayor, viñeta, aberración cromática leve, grano y un etalonaje suave.
+- **Rendimiento**: en móvil se omiten la oclusión ambiental y el antialiasing multimuestra; la resolución del héroe se limita a 1,5×.
+
+Para un acabado idéntico a Unreal, la vía es renderizar el recorrido en Unreal Engine 5 y llevarlo al sitio como secuencia de video controlada por el scroll.

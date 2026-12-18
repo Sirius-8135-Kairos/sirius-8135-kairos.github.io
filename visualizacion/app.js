@@ -221,7 +221,7 @@ try {
 
 function iniciarHero() {
   const canvas = document.getElementById('escena');
-  const v = crearVista(mundo, canvas, { dpr: movil ? 1.5 : 2 });
+  const v = crearVista(mundo, canvas, { dpr: 1.5, calidad: movil ? 'media' : 'alta' });
   const raton = { x: 0, y: 0, sx: 0, sy: 0 };
   if (punteroFino) addEventListener('pointermove', (e) => { raton.x = e.clientX / innerWidth - 0.5; raton.y = e.clientY / innerHeight - 0.5; }, { passive: true });
   const redimensionar = () => v.tamano(canvas.clientWidth, canvas.clientHeight);
@@ -253,7 +253,7 @@ function iniciarLente() {
   const visible2d = document.getElementById('lente');
   const ctx = visible2d.getContext('2d');
   const gl = document.createElement('canvas');
-  const v = crearVista(mundo, gl, { dpr: 1 });
+  const v = crearVista(mundo, gl, { dpr: 1, calidad: movil ? 'media' : 'alta' });
   const contenedor = document.getElementById('lente-visor');
   const horaTexto = document.getElementById('lente-hora');
   const botones = [...document.querySelectorAll('.lente__horas button')];

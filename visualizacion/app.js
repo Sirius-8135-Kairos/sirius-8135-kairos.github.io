@@ -351,7 +351,8 @@ function generarCapturas(v) {
     tarea();
     esperar(siguiente);
   };
-  setTimeout(() => esperar(siguiente), 1800);
+  // las imágenes se renderizan cuando ya cargaron el cielo y las texturas fotográficas
+  mundo.listo.then(() => setTimeout(() => esperar(siguiente), 600));
 }
 
 if (mundo) {

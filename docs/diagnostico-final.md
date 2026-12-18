@@ -123,3 +123,15 @@ Lumen (iluminación global de Unreal Engine 5) no existe en el navegador. La esc
 - **Rendimiento**: en móvil se omiten la oclusión ambiental y el antialiasing multimuestra; la resolución del héroe se limita a 1,5×.
 
 Para un acabado idéntico a Unreal, la vía es renderizar el recorrido en Unreal Engine 5 y llevarlo al sitio como secuencia de video controlada por el scroll.
+
+## Texturas y cielos reales en Visualización (diciembre 2026)
+
+La escena pasó de materiales procedurales a recursos fotográficos con licencia CC0 (detalle en `visualizacion/recursos/CREDITOS.md`, 11 MB en total):
+
+- **Cielo fotográfico**: tres panoramas HDRI de Poly Haven (día con cúmulos, atardecer y noche con Vía Láctea) que se funden según la hora y giran para que el sol de la foto coincida con el de las sombras. Los mismos panoramas, en alto rango dinámico, iluminan la escena y se reflejan en el vidrio.
+- **Suelo urbano**: asfalto, prado y pavimento reales, asignados automáticamente según el plano de la ciudad y mezclados en dos escalas para que no se note la repetición.
+- **Valle**: textura aérea de pradera en lo plano y roca en las pendientes, proyectada en coordenadas del mundo.
+- **Fachadas**: concreto real en marcos y losas; el vidrio sigue liso y reflectivo.
+- **Árboles urbanos**: copas hechas de racimos de hojas fotográficas (ambientCG) con transparencia, normales de hoja y transluminiscencia a contraluz.
+- La niebla toma el color real del horizonte de cada panorama, para que las montañas se fundan con el cielo.
+- Mientras cargan los recursos, la escena se ve con los materiales procedurales; las imágenes de los proyectos se generan cuando ya cargó todo.

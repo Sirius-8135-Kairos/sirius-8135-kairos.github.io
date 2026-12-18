@@ -1,0 +1,77 @@
+{
+ "texturas": {
+  "asfalto": [
+   0.112,
+   0.1104,
+   0.0983
+  ],
+  "pasto": [
+   0.1582,
+   0.119,
+   0.0492
+  ],
+  "pavimento": [
+   0.2165,
+   0.1781,
+   0.1362
+  ],
+  "valle": [
+   0.1707,
+   0.1228,
+   0.0281
+  ],
+  "roca": [
+   0.1734,
+   0.1227,
+   0.0521
+  ],
+  "concreto": [
+   0.1476,
+   0.1265,
+   0.0991
+  ]
+ },
+ "cielos": {
+  "cielo_dia": {
+   "u_sol": 0.60303,
+   "elev_sol": 47.49,
+   "recorte": 0.56,
+   "horizonte": [
+    0.6036,
+    0.6211,
+    0.678
+   ],
+   "brillo_max": 1.0,
+   "pixeles_sol": 26323
+  },
+  "cielo_ocaso": {
+   "u_sol": 0.59057,
+   "elev_sol": 16.07,
+   "recorte": 0.56,
+   "horizonte": [
+    0.6372,
+    0.6116,
+    0.589
+   ],
+   "brillo_max": 1.0,
+   "pixeles_sol": 586
+  },
+  "cielo_noche": {
+   "u_sol": 0.6131,
+   "elev_sol": 15.17,
+   "recorte": 0.56,
+   "horizonte": [
+    0.559,
+    0.5766,
+    0.5406
+   ],
+   "brillo_max": 1.0,
+   "pixeles_sol": 9434
+  }
+ },
+ "follaje_medio": [
+  0.1247,
+  0.24,
+  0.0301
+ ]
+}

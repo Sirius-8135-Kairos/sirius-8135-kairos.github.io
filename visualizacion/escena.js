@@ -10,6 +10,73 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+
+/* Recursos fotográficos (CC0): cielos HDRI y texturas PBR de Poly Haven, hojas de ambientCG.
+   Promedios lineales medidos al preparar los archivos: la textura aporta estructura y
+   matiz, y el color de cada superficie lo sigue dando la escena. */
+const RECURSOS = new URL('./recursos/', import.meta.url).href;
+const PROMEDIO = {
+  asfalto: [0.112, 0.1104, 0.0983], pasto: [0.1582, 0.119, 0.0492], pavimento: [0.2165, 0.1781, 0.1362],
+  valle: [0.1707, 0.1228, 0.0281], roca: [0.1734, 0.1227, 0.0521], concreto: [0.1476, 0.1265, 0.0991]
+};
+// u del sol en cada panorama (0..1) y color del horizonte (sRGB) para empatar la niebla con el cielo
+const CIELOS = [
+  { nombre: 'dia', u: 0.60303, horizonte: [0.6036, 0.6211, 0.678] },
+  { nombre: 'ocaso', u: 0.605, horizonte: [0.6372, 0.6116, 0.589] },
+  { nombre: 'noche', u: 0.6131, horizonte: [0.559, 0.5766, 0.5406] }
+];
+const RECORTE_CIELO = 0.56; // los JPG de fondo guardan solo la mitad superior del panorama
+const BRILLO_NOCHE = 0.12;  // el panorama nocturno viene revelado muy claro
+
+// Inversa del ACES de three.js: el cielo fotográfico se ve tal cual, aunque la escena pase por el tonemapping
+const ACES_ENTRADA_INV = new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777).invert();
+const ACES_SALIDA_INV = new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602).invert();
+function sinTonos(c, exposicion) {
+  const v = new THREE.Vector3(c.r, c.g, c.b).applyMatrix3(ACES_SALIDA_INV);
+  const r = [v.x, v.y, v.z].map((y) => {
+    y = Math.min(0.985, Math.max(0, y));
+    const A = 0.983729 * y - 1, B = 0.432951 * y - 0.0245786, C = 0.238081 * y + 0.000090537;
+    return (-B - Math.sqrt(Math.max(B * B - 4 * A * C, 0))) / (2 * A);
+  });
+  const x = new THREE.Vector3(...r).applyMatrix3(ACES_ENTRADA_INV).multiplyScalar(0.6 / exposicion);
+  return c.setRGB(Math.max(0, x.x), Math.max(0, x.y), Math.max(0, x.z));
+}
+
+const CIELO_VERT = `varying vec3 vDir;
+void main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); gl_Position = p.xyww; }`;
+const CIELO_FRAG = `uniform sampler2D t0; uniform sampler2D t1; uniform sampler2D t2;
+uniform vec3 uPesos; uniform vec3 uGiro; uniform float uRecorte; uniform float uNoche; uniform float uOpacidad;
+uniform float uExposicion; uniform mat3 uInvEntrada; uniform mat3 uInvSalida;
+varying vec3 vDir;
+vec3 muestra( sampler2D t, vec3 d, float giro ) {
+  float u = fract( atan( d.z, d.x ) * 0.15915494 + 0.5 + giro );
+  float v = asin( clamp( d.y, -1.0, 1.0 ) ) * 0.31830989 + 0.5;
+  v = max( ( v - ( 1.0 - uRecorte ) ) / uRecorte, 0.002 );
+  return texture2D( t, vec2( u, v ) ).rgb;
+}
+vec3 sinTonos( vec3 y ) {
+  vec3 w = clamp( uInvSalida * clamp( y, 0.0, 1.0 ), 0.0, 0.94 );
+  vec3 A = 0.983729 * w - 1.0, B = 0.432951 * w - 0.0245786, C = 0.238081 * w + 0.000090537;
+  vec3 v = ( - B - sqrt( max( B * B - 4.0 * A * C, 0.0 ) ) ) / ( 2.0 * A );
+  return max( uInvEntrada * v, 0.0 ) * 0.6 / uExposicion;
+}
+void main() {
+  vec3 d = normalize( vDir );
+  vec3 c = uPesos.x * muestra( t0, d, uGiro.x ) + uPesos.y * muestra( t1, d, uGiro.y ) + uPesos.z * muestra( t2, d, uGiro.z ) * uNoche;
+  #ifdef FONDO
+    gl_FragColor = vec4( sinTonos( c ), uOpacidad );
+  #else
+    gl_FragColor = vec4( min( c, vec3( 14.0 ) ), 1.0 ); // sin el pico del sol: ese lo pone la luz direccional
+  #endif
+}`;
+
+// Detalle fotográfico normalizado: estructura de la foto con parte de su matiz
+const GLSL_DETALLE = `
+vec3 detalleFoto( vec3 c, vec3 prom, float matiz ) {
+  float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) / max( dot( prom, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-3 );
+  return mix( vec3( l ), c / max( prom, vec3( 1e-3 ) ), matiz );
+}`;
 
 /* Niebla exponencial de altura con dispersión del sol (al estilo de los motores de juego):
    el fondo del valle se llena de bruma, las cumbres se recortan y el aire se tiñe hacia el sol. */
@@ -76,6 +143,39 @@ function lienzo(w, h, dibujar, srgb = true) {
 
 export function crearMundo({ movil = false } = {}) {
   const r = azar(8135);
+
+  /* ---------- Recursos fotográficos ---------- */
+  const fotos = { value: 0 }; // 0 hasta que todo cargue: los shaders se quedan con lo procedural
+  let avisarListo;
+  const listo = new Promise((ok) => { avisarListo = ok; });
+  const gestor = new THREE.LoadingManager(() => { fotos.value = 1; avisarListo(true); }, undefined, (u) => console.warn('No se pudo cargar', u));
+  const cargador = new THREE.TextureLoader(gestor);
+  const imagen = (nombre, { srgb = false, repetir = true } = {}) => {
+    const t = cargador.load(RECURSOS + nombre);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    if (repetir) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    return t;
+  };
+  const pbr = (n) => ({ c: imagen(`${n}_color.jpg`, { srgb: true }), n: imagen(`${n}_normal.jpg`), arm: imagen(`${n}_arm.jpg`), prom: new THREE.Vector3(...PROMEDIO[n]) });
+  const FOTO = {
+    asfalto: pbr('asfalto'), pasto: pbr('pasto'), pavimento: pbr('pavimento'),
+    valle: pbr('valle'), roca: pbr('roca'), concreto: pbr('concreto'),
+    hojas: { c: imagen('follaje_color.jpg', { srgb: true, repetir: false }), n: imagen('follaje_normal.jpg', { repetir: false }), a: imagen('follaje_alfa.png', { repetir: false }) }
+  };
+  const cieloFondo = CIELOS.map((c) => {
+    const t = imagen(`cielo_${c.nombre}.jpg`, { srgb: true, repetir: false });
+    t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1;
+    return t;
+  });
+  const rgbe = new RGBELoader(gestor);
+  const cieloHDR = CIELOS.map((c) => rgbe.load(`${RECURSOS}cielo_${c.nombre}.hdr`, (t) => { t.wrapS = THREE.RepeatWrapping; }));
+  // encadenar modificaciones de shader sin pisar las anteriores; cada material compila su propio programa
+  function encadenar(m, fn) {
+    const previo = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, ren) => { previo.call(m, sh, ren); fn(sh); };
+    m.customProgramCacheKey = () => 'sirius-' + m.uuid;
+  }
   const escena = new THREE.Scene();
   const azulPlano = new THREE.Color(0x0c1a29);
   escena.background = azulPlano.clone();
@@ -162,23 +262,6 @@ export function crearMundo({ movil = false } = {}) {
     for (let y = 0; y < BAHIAS; y++) g.fillRect(0, y * c + 8, w, c - 12);
   });
 
-  // Detalle del terreno: manchas suaves y grano, repetible sin costuras
-  const texDetalle = lienzo(256, 256, (g, w, h) => {
-    g.fillStyle = '#d9d9d9'; g.fillRect(0, 0, w, h);
-    for (let k = 0; k < 420; k++) {
-      const x = r() * w, y = r() * h, rad = 4 + r() * 26, claro = r() < 0.5;
-      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) {
-        const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, rad);
-        gr.addColorStop(0, claro ? 'rgba(255,255,255,.09)' : 'rgba(60,55,45,.09)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = gr; g.fillRect(x + dx - rad, y + dy - rad, rad * 2, rad * 2);
-      }
-    }
-    const id = g.getImageData(0, 0, w, h), d = id.data;
-    for (let i = 0; i < d.length; i += 4) { const n = (r() - 0.5) * 18; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
-    g.putImageData(id, 0, 0);
-  });
-  texDetalle.wrapS = texDetalle.wrapT = THREE.RepeatWrapping;
-  texDetalle.repeat.set(260, 260);
 
   // Oleaje fino del lago: mapa de normales a partir de ruido
   const texOlas = lienzo(256, 256, (g, w, h) => {
@@ -326,8 +409,10 @@ export function crearMundo({ movil = false } = {}) {
     vivienda: new THREE.MeshStandardMaterial({ color: 0xffffff, map: texBandas, emissiveMap: texLucesBandas, emissive: 0xffffff, emissiveIntensity: 0,
       roughness: 1, metalness: 0.85, roughnessMap: mapasVivienda.orm, metalnessMap: mapasVivienda.orm, bumpMap: mapasVivienda.relieve, bumpScale: 2,
       vertexColors: true, transparent: true, opacity: 0 }),
-    suelo: new THREE.MeshStandardMaterial({ map: texSuelo, roughness: 0.92, transparent: true, opacity: 0 }),
-    terreno: new THREE.MeshStandardMaterial({ color: new THREE.Color(1.3, 1.3, 1.3), map: texDetalle, roughness: 1, vertexColors: true, transparent: true, opacity: 0 }),
+    suelo: new THREE.MeshStandardMaterial({ map: texSuelo, normalMap: FOTO.asfalto.n, roughness: 0.92, transparent: true, opacity: 0 }),
+    terreno: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true, transparent: true, opacity: 0 }),
+    hojas: new THREE.MeshStandardMaterial({ color: 0xffffff, map: FOTO.hojas.c, alphaMap: FOTO.hojas.a, normalMap: FOTO.hojas.n, normalScale: new THREE.Vector2(0.7, 0.7),
+      alphaTest: 0.42, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true, roughness: 0.72, transparent: true, opacity: 0 }),
     agua: new THREE.MeshStandardMaterial({ color: 0x0a1a20, roughness: 0.04, metalness: 0, normalMap: texOlas, normalScale: new THREE.Vector2(0.35, 0.35), transparent: true, opacity: 0 }),
     bosque: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, vertexColors: true, transparent: true, opacity: 0 }),
     copa: new THREE.MeshStandardMaterial({ color: 0x3d4d39, roughness: 0.92, vertexColors: true, transparent: true, opacity: 0 }),
@@ -346,6 +431,104 @@ export function crearMundo({ movil = false } = {}) {
       sh.fragmentShader = 'uniform float uTinte;\n' + sh.fragmentShader.replace('#include <color_fragment>',
         '#if defined( USE_COLOR )\n diffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, uTinte );\n#endif');
     };
+  });
+
+  /* ---------- Superficies fotográficas ---------- */
+  const u = (v) => ({ value: v });
+  // Suelo urbano: el plano de colores dice qué es cada zona (asfalto, prado o pavimento)
+  // y cada zona recibe su textura real, mezclada en dos escalas para que no se note la repetición.
+  encadenar(mat.suelo, (sh) => {
+    Object.assign(sh.uniforms, {
+      uFotos: fotos,
+      tAsfC: u(FOTO.asfalto.c), tAsfN: u(FOTO.asfalto.n), tAsfM: u(FOTO.asfalto.arm), pAsf: u(FOTO.asfalto.prom),
+      tPasC: u(FOTO.pasto.c), tPasN: u(FOTO.pasto.n), tPasM: u(FOTO.pasto.arm), pPas: u(FOTO.pasto.prom),
+      tPavC: u(FOTO.pavimento.c), tPavN: u(FOTO.pavimento.n), tPavM: u(FOTO.pavimento.arm), pPav: u(FOTO.pavimento.prom)
+    });
+    sh.fragmentShader = `uniform float uFotos;
+uniform sampler2D tAsfC; uniform sampler2D tAsfN; uniform sampler2D tAsfM; uniform vec3 pAsf;
+uniform sampler2D tPasC; uniform sampler2D tPasN; uniform sampler2D tPasM; uniform vec3 pPas;
+uniform sampler2D tPavC; uniform sampler2D tPavN; uniform sampler2D tPavM; uniform vec3 pPav;
+${GLSL_DETALLE}
+vec3 dosEscalas( sampler2D t, vec2 a, vec2 b ) { return mix( texture2D( t, a ).rgb, texture2D( t, b ).rgb, 0.35 ); }
+` + sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+  vec3 baseS = diffuseColor.rgb;
+  float lumS = dot( baseS, vec3( 0.2126, 0.7152, 0.0722 ) );
+  float wPas = smoothstep( 0.004, 0.02, baseS.g - max( baseS.r, baseS.b ) * 0.95 );
+  float wAsf = ( 1.0 - wPas ) * ( 1.0 - smoothstep( 0.035, 0.075, lumS ) );
+  float wPav = max( 0.0, 1.0 - wPas - wAsf );
+  vec2 uvS = vMapUv * 200.0, uvS2 = vMapUv * 47.3 + 0.37, uvP = vMapUv * 150.0;
+  vec3 dS = wAsf * detalleFoto( dosEscalas( tAsfC, uvS, uvS2 ), pAsf, 0.3 )
+          + wPas * detalleFoto( dosEscalas( tPasC, uvS * 1.4, uvS2 ), pPas, 0.55 )
+          + wPav * detalleFoto( dosEscalas( tPavC, uvP, uvS2 ), pPav, 0.3 );
+  vec3 armS = wAsf * texture2D( tAsfM, uvS ).rgb + wPas * texture2D( tPasM, uvS * 1.4 ).rgb + wPav * texture2D( tPavM, uvP ).rgb;
+  diffuseColor.rgb = baseS * mix( vec3( 1.0 ), dS * mix( 1.0, armS.r, 0.6 ), uFotos );`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( roughness, clamp( armS.g * 1.05, 0.3, 1.0 ), uFotos );')
+      .replace('#include <normal_fragment_maps>', `
+  vec3 nS = wAsf * ( texture2D( tAsfN, uvS ).xyz * 2.0 - 1.0 ) + wPas * ( texture2D( tPasN, uvS * 1.4 ).xyz * 2.0 - 1.0 ) + wPav * ( texture2D( tPavN, uvP ).xyz * 2.0 - 1.0 );
+  nS = normalize( mix( vec3( 0.0, 0.0, 1.0 ), nS, uFotos * 0.9 ) );
+  normal = normalize( tbn * nS );`);
+  });
+
+  // Terreno: pradera aérea en lo plano y roca en lo empinado, con coordenadas del mundo (sin estirarse)
+  encadenar(mat.terreno, (sh) => {
+    Object.assign(sh.uniforms, {
+      uFotos: fotos,
+      tValC: u(FOTO.valle.c), tValN: u(FOTO.valle.n), pVal: u(FOTO.valle.prom),
+      tRocC: u(FOTO.roca.c), tRocN: u(FOTO.roca.n), pRoc: u(FOTO.roca.prom)
+    });
+    sh.vertexShader = 'varying vec3 vMundoT;\nvarying vec3 vNormT;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  vMundoT = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+  vNormT = normalize( mat3( modelMatrix ) * objectNormal );`);
+    sh.fragmentShader = `uniform float uFotos;
+uniform sampler2D tValC; uniform sampler2D tValN; uniform vec3 pVal;
+uniform sampler2D tRocC; uniform sampler2D tRocN; uniform vec3 pRoc;
+varying vec3 vMundoT; varying vec3 vNormT;
+${GLSL_DETALLE}
+` + sh.fragmentShader
+      .replace('#include <alphamap_fragment>', `
+  vec3 nWT = normalize( vNormT );
+  float wRoca = smoothstep( 0.2, 0.45, 1.0 - nWT.y );
+  vec2 uvT = vMundoT.xz / 5.0, uvT2 = vMundoT.xz / 41.0 + 0.5;
+  float lejosT = smoothstep( 260.0, 1100.0, length( vMundoT - cameraPosition ) );
+  vec3 dV = detalleFoto( mix( texture2D( tValC, uvT ).rgb, texture2D( tValC, uvT2 ).rgb, 0.45 ), pVal, 0.3 );
+  vec3 dR = detalleFoto( mix( texture2D( tRocC, uvT ).rgb, texture2D( tRocC, uvT2 ).rgb, 0.45 ), pRoc, 0.3 );
+  float fuerzaT = uFotos * uTinte * ( 1.0 - 0.55 * lejosT );
+  diffuseColor.rgb *= mix( vec3( 1.0 ), mix( dV, dR, wRoca ), fuerzaT );
+#include <alphamap_fragment>`)
+      .replace('#include <normal_fragment_maps>', `
+  vec3 nTx = mix( texture2D( tValN, uvT ).xyz, texture2D( tRocN, uvT ).xyz, wRoca ) * 2.0 - 1.0;
+  vec3 tT = normalize( vec3( 1.0, 0.0, 0.0 ) - nWT * nWT.x );
+  vec3 bT = cross( tT, nWT );
+  vec3 nP = normalize( tT * nTx.x + bT * nTx.y + nWT * nTx.z );
+  nP = normalize( mix( nWT, nP, fuerzaT * 0.85 ) );
+  normal = normalize( ( viewMatrix * vec4( nP, 0.0 ) ).xyz );`);
+  });
+
+  // Fachadas: los marcos y losas reciben concreto real; el vidrio sigue liso y reflectivo
+  [mat.ciudad, mat.vivienda].forEach((m) => encadenar(m, (sh) => {
+    Object.assign(sh.uniforms, { uFotos: fotos, tConC: u(FOTO.concreto.c), pCon: u(FOTO.concreto.prom) });
+    sh.fragmentShader = `uniform float uFotos; uniform sampler2D tConC; uniform vec3 pCon;
+${GLSL_DETALLE}
+` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  float marcoF = 1.0 - texture2D( metalnessMap, vMetalnessMapUv ).b;
+  vec3 dF = detalleFoto( texture2D( tConC, vMapUv * 6.5 ).rgb, pCon, 0.25 );
+  diffuseColor.rgb *= mix( vec3( 1.0 ), dF, marcoF * uFotos * uTinte * 0.95 );`);
+  }));
+
+  // Follaje: racimos de hojas reales en tarjetas; luz de volumen y transluminiscencia a contraluz
+  const tinteHojas = { value: 0 };
+  encadenar(mat.hojas, (sh) => {
+    sh.uniforms.uTinteH = tinteHojas;
+    sh.fragmentShader = 'uniform float uTinteH;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+  diffuseColor.rgb = mix( diffuse * 0.9, diffuseColor.rgb, uTinteH );`)
+      .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''))
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  #ifdef USE_FOG
+    float trasluz = pow( max( dot( normalize( vFogMundo - cameraPosition ), uSolDir ), 0.0 ), 3.0 );
+    totalEmissiveRadiance += diffuseColor.rgb * uSolColor * trasluz * 2.6 * uTinteH;
+  #endif`);
   });
 
   /* ---------- Proyecto: basamento + dos torres ---------- */
@@ -656,7 +839,47 @@ export function crearMundo({ movil = false } = {}) {
     g.translate(0, -b.min.y, 0);
     return g;
   }
-  const GEO_FRONDOSO = geoFrondoso(17), GEO_FRONDOSO_LEJOS = geoFrondoso(17, 1), GEO_CONIFERA = geoConifera(29);
+  const GEO_FRONDOSO_LEJOS = geoFrondoso(17, 1), GEO_CONIFERA = geoConifera(29);
+
+  // Copa de tarjetas: racimos de hojas fotográficas repartidos en un elipsoide.
+  // Las normales apuntan hacia afuera de la copa (luz de volumen, no de plano) y el color guarda la oclusión.
+  function geoCopaHojas(semilla, tarjetas) {
+    const q = azar(semilla);
+    const pos = [], nor = [], uvs = [], col = [], idx = [];
+    const centro = new THREE.Vector3(0, 0.55, 0), p = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3();
+    const tA = new THREE.Vector3(), bA = new THREE.Vector3(), fuera = new THREE.Vector3(), esquina = new THREE.Vector3();
+    for (let k = 0; k < tarjetas; k++) {
+      const th = q() * Math.PI * 2, ph = Math.acos(2 * q() - 1), rr = 0.5 + 0.5 * Math.cbrt(q());
+      p.set(Math.sin(ph) * Math.cos(th) * 0.5 * rr, 0.55 + Math.cos(ph) * 0.44 * rr, Math.sin(ph) * Math.sin(th) * 0.5 * rr);
+      fuera.copy(p).sub(centro).normalize();
+      n.copy(fuera).add(t.set(q() - 0.5, q() - 0.5, q() - 0.5).multiplyScalar(1.1)).normalize();
+      t.set(0, 1, 0).cross(n); if (t.lengthSq() < 1e-4) t.set(1, 0, 0); t.normalize();
+      b.copy(n).cross(t).normalize();
+      const giro = (q() - 0.5) * 1.6, tam = 0.36 + q() * 0.2;
+      tA.copy(t).multiplyScalar(Math.cos(giro)).addScaledVector(b, Math.sin(giro)).multiplyScalar(tam / 2);
+      bA.copy(b).multiplyScalar(Math.cos(giro)).addScaledVector(t, -Math.sin(giro)).multiplyScalar(tam / 2);
+      const cuad = Math.floor(q() * 4), u0 = (cuad % 2) * 0.5, v0 = cuad < 2 ? 0.5 : 0;
+      const ao = 0.42 + 0.58 * clamp((p.y - 0.12) / 0.85) * (0.55 + 0.45 * rr);
+      const base = pos.length / 3;
+      [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].forEach(([sx, sy, uu, vv]) => {
+        esquina.copy(p).addScaledVector(tA, sx).addScaledVector(bA, sy);
+        pos.push(esquina.x, esquina.y, esquina.z);
+        const nn = fuera.clone().multiplyScalar(0.75).addScaledVector(n, 0.25).normalize();
+        nor.push(nn.x, nn.y, nn.z);
+        uvs.push(u0 + uu * 0.5, v0 + vv * 0.5);
+        col.push(ao * 0.97, ao, ao * 0.92);
+      });
+      idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    return g;
+  }
+  const GEO_COPA_HOJAS = geoCopaHojas(23, movil ? 46 : 72);
 
   /* ---------- Árboles ---------- */
   const OJOS = [new THREE.Vector3(8, 0, 28), new THREE.Vector3(-12, 0, 25)];
@@ -676,7 +899,8 @@ export function crearMundo({ movil = false } = {}) {
   CALLES.filter((c) => Math.abs(c) <= 50).forEach((c) => {
     for (let t = -70; t <= 70; t += 6) { if (Math.abs(t) > 23 && !(c === 20 && Math.abs(t) < 40)) { sembrar(t, c + 3.6); sembrar(c - 3.6, t); } }
   });
-  const copas = new THREE.InstancedMesh(GEO_FRONDOSO, mat.copa, arboles.length);
+  const copas = new THREE.InstancedMesh(GEO_COPA_HOJAS, mat.hojas, arboles.length);
+  copas.userData.sinAO = true; // las tarjetas no deben oscurecer la oclusión ambiental como si fueran sólidas
   const troncos = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.1, 1, 6), mat.tronco, arboles.length);
   {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), eY = new THREE.Vector3(0, 1, 0);
@@ -687,7 +911,7 @@ export function crearMundo({ movil = false } = {}) {
       const ancho = (2.4 + r() * 0.6) * a.s;
       q.setFromAxisAngle(eY, r() * 6.28);
       copas.setMatrixAt(i, m4.compose(v.set(a.x, alto * 0.62, a.z), q, s.set(ancho, (2 + r() * 0.5) * a.s, ancho)));
-      copas.setColorAt(i, c.setRGB(0.85 + r() * 0.3, 0.85 + r() * 0.3, 0.8 + r() * 0.25));
+      copas.setColorAt(i, c.setRGB(0.62 + r() * 0.3, 0.64 + r() * 0.26, 0.52 + r() * 0.26));
     });
   }
   copas.castShadow = troncos.castShadow = true;
@@ -794,6 +1018,36 @@ export function crearMundo({ movil = false } = {}) {
   const escenaEntorno = new THREE.Scene();
   escenaEntorno.add(cieloEntorno);
 
+  // Cielo fotográfico: tres panoramas (día, ocaso, noche) que se funden según la altura del sol,
+  // girados para que el sol de la foto quede donde está la luz direccional.
+  const uSolEscena = ((Math.PI / 2 - AZ_SOL) / (Math.PI * 2) + 0.5 + 10) % 1;
+  const giros = new THREE.Vector3(...CIELOS.map((c) => c.u - uSolEscena));
+  const uniformesCielo = (texturas, recorte, noche) => ({
+    t0: { value: texturas[0] }, t1: { value: texturas[1] }, t2: { value: texturas[2] },
+    uPesos: { value: new THREE.Vector3(0, 1, 0) }, uGiro: { value: giros }, uRecorte: { value: recorte }, uNoche: { value: noche },
+    uOpacidad: { value: 0 }, uExposicion: { value: 1 }, uInvEntrada: { value: ACES_ENTRADA_INV }, uInvSalida: { value: ACES_SALIDA_INV }
+  });
+  const cieloFoto = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({
+    uniforms: uniformesCielo(cieloFondo, RECORTE_CIELO, BRILLO_NOCHE), vertexShader: CIELO_VERT, fragmentShader: CIELO_FRAG,
+    defines: { FONDO: '' }, side: THREE.BackSide, depthWrite: false, transparent: true, fog: false
+  }));
+  cieloFoto.frustumCulled = false;
+  cieloFoto.renderOrder = -10; // primero entre los transparentes: lo demás se dibuja encima
+  cieloFoto.visible = false;
+  cieloFoto.userData.sinAO = true;
+  cieloFoto.onBeforeRender = (ren, esc, cam) => { cieloFoto.position.copy(cam.position); cieloFoto.updateMatrixWorld(); };
+  escena.add(cieloFoto);
+  // el mismo panorama en alto rango dinámico, para la luz ambiental y los reflejos
+  const cieloLuz = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), new THREE.ShaderMaterial({
+    uniforms: uniformesCielo(cieloHDR, 1, 1), vertexShader: CIELO_VERT, fragmentShader: CIELO_FRAG, side: THREE.BackSide, depthWrite: false
+  }));
+  const escenaLuz = new THREE.Scene();
+  escenaLuz.add(cieloLuz);
+  const pesosCielo = (sol, destino) => {
+    const dia = suave(9, 30, sol), noche = 1 - suave(-4.5, 0.5, sol);
+    return destino.set(dia, Math.max(0, 1 - dia - noche), noche);
+  };
+
   const dirSol = new THREE.Vector3();
   function ajustarCielo(sky, elev) {
     const u = sky.material.uniforms;
@@ -805,7 +1059,7 @@ export function crearMundo({ movil = false } = {}) {
     u.mieDirectionalG.value = 0.86;
   }
 
-  const cBlanco = new THREE.Color(0xffffff), cAtardecer = new THREE.Color(0xff9c5c);
+  const cBlanco = new THREE.Color(0xffffff), cAtardecer = new THREE.Color(0xff9c5c), cTmpN = new THREE.Color();
   const nieblaDia = new THREE.Color(0x9fb2c6), nieblaOcaso = new THREE.Color(0x4a5568), nieblaNoche = new THREE.Color(0x0d1219);
   const lineaPlano = new THREE.Color(0xb4c6d4), lineaOscura = new THREE.Color(0x1a1f25);
   const greda = new THREE.Color(0xecebe7), cNoche = new THREE.Color(0x070d16);
@@ -861,6 +1115,8 @@ export function crearMundo({ movil = false } = {}) {
     opacar(mat.bosque, v);
     opacar(mat.copa, v);
     mat.copa.color.copy(greda).lerp(cCopa, m);
+    opacar(mat.hojas, v);
+    tinteHojas.value = m;
     opacar(mat.tronco, v);
     opacar(mat.poste, v);
     opacar(mat.farol, luz);
@@ -868,23 +1124,40 @@ export function crearMundo({ movil = false } = {}) {
 
     ajustarCielo(cielo, e.sol);
     const noche = 1 - suave(-4.5, 1.5, e.sol);
+    const conFoto = fotos.value > 0;
     cielo.material.uniforms.uOpacidad.value = m * mezcla(1, 0.28, noche); // de noche se impone el azul profundo
-    cielo.visible = m > 0.005;
+    cielo.visible = m > 0.005 && !conFoto;
+    const uc = cieloFoto.material.uniforms;
+    pesosCielo(e.sol, uc.uPesos.value);
+    uc.uOpacidad.value = m;
+    uc.uExposicion.value = exposicion(e);
+    cieloFoto.visible = conFoto && m > 0.005;
     escena.background.copy(azulPlano).lerp(cNoche, m);
 
     const alto = suave(-2, 25, e.sol);
     sol.position.copy(dirSol).multiplyScalar(170);
     sol.intensity = mezcla(2.2, 3.4 * suave(-1.5, 18, e.sol), m);
     sol.color.copy(cBlanco).lerp(cAtardecer, (1 - suave(2, 26, e.sol)) * m);
-    hemi.intensity = mezcla(0.9, 0.06 + 0.5 * alto, m);
+    // con panorama HDR la luz ambiental viene del cielo real: la hemisférica queda como apoyo
+    hemi.intensity = mezcla(0.9, (fotos.value > 0 ? 0.05 + 0.15 * alto : 0.06 + 0.5 * alto), m);
+    if (fotos.value > 0) sol.intensity *= 1.25;
     // rebote: opuesto al sol en planta, rasante, sin sombras
     rebote.position.set(-dirSol.x, 0.35, -dirSol.z).normalize().multiplyScalar(100);
     rebote.intensity = 0.55 * suave(-2, 12, e.sol) * m;
 
-    escena.fog.density = 0.0017 * m;
+    escena.fog.density = 0.0017 * m * (fotos.value > 0 ? mezcla(1, 0.5, suave(9, 30, e.sol)) : 1);
     niebla.uSolDir.value.copy(dirSol);
     niebla.uSolColor.value.copy(sol.color).multiplyScalar(0.55 * suave(-3, 6, e.sol) * m);
-    if (e.sol > 3) escena.fog.color.copy(nieblaOcaso).lerp(nieblaDia, suave(3, 25, e.sol));
+    if (conFoto) {
+      // la niebla toma el color real del horizonte de la foto, para que las montañas se fundan con el cielo
+      const w = uc.uPesos.value, ex = uc.uExposicion.value;
+      escena.fog.color.setRGB(0, 0, 0);
+      CIELOS.forEach((c, i) => {
+        const peso = [w.x, w.y, w.z][i] * (i === 2 ? BRILLO_NOCHE : 1);
+        if (peso > 0) escena.fog.color.add(sinTonos(cTmpN.setRGB(...c.horizonte, THREE.SRGBColorSpace).multiplyScalar(i === 2 ? 1 : 1), ex).multiplyScalar(peso));
+      });
+      escena.fog.color.multiplyScalar(0.92);
+    } else if (e.sol > 3) escena.fog.color.copy(nieblaOcaso).lerp(nieblaDia, suave(3, 25, e.sol));
     else escena.fog.color.copy(nieblaNoche).lerp(nieblaOcaso, suave(-4, 3, e.sol));
     return luz;
   }
@@ -896,8 +1169,12 @@ export function crearMundo({ movil = false } = {}) {
   }
 
   return {
-    escena, aplicar, exposicion, moverAutos, alturaTotal,
-    entorno(elev) { ajustarCielo(cieloEntorno, elev); return escenaEntorno; }
+    escena, aplicar, exposicion, moverAutos, alturaTotal, listo,
+    get conFotos() { return fotos.value > 0; },
+    entorno(elev) {
+      if (fotos.value > 0) { pesosCielo(elev, cieloLuz.material.uniforms.uPesos.value); return escenaLuz; }
+      ajustarCielo(cieloEntorno, elev); return escenaEntorno;
+    }
   };
 }
 
@@ -942,6 +1219,9 @@ export function crearVista(mundo, canvas, { dpr = 2, calidad = 'alta' } = {}) {
     gtao = new GTAOPass(mundo.escena, camara, 1, 1);
     gtao.updateGtaoMaterial({ radius: 1.1, distanceExponent: 1.6, thickness: 1.2, scale: 1.25, samples: 16, distanceFallOff: 1, screenSpaceRadius: false });
     gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
+    // el cielo y las tarjetas de hojas no participan en la oclusión (no son superficies sólidas)
+    const ocultar = gtao.overrideVisibility.bind(gtao);
+    gtao.overrideVisibility = () => { ocultar(); mundo.escena.traverse((o) => { if (o.userData.sinAO) o.visible = false; }); };
     composer.addPass(gtao);
   }
   const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.4, 0.6, 0.85);
@@ -950,9 +1230,20 @@ export function crearVista(mundo, canvas, { dpr = 2, calidad = 'alta' } = {}) {
   const acabado = new ShaderPass(ACABADO);
   composer.addPass(acabado);
 
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const entornos = [40, 12, 3, -4].map((el) => ({ el, tex: pmrem.fromScene(mundo.entorno(el), 0, 0.1, 100).texture }));
-  pmrem.dispose();
+  const ELEVACIONES = [38, 24, 14, 6, 2, -1, -4];
+  const generarEntornos = () => {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const lista = ELEVACIONES.map((el) => ({ el, tex: pmrem.fromScene(mundo.entorno(el), 0, 0.1, 100).texture }));
+    pmrem.dispose();
+    return lista;
+  };
+  let entornos = generarEntornos();
+  // al llegar los panoramas HDR, la luz ambiental y los reflejos pasan a ser fotográficos
+  mundo.listo.then(() => {
+    const viejos = entornos;
+    entornos = generarEntornos();
+    viejos.forEach((x) => x.tex.dispose());
+  });
 
   let ancho = 1, alto = 1;
   function tamano(w, h) {
@@ -968,10 +1259,12 @@ export function crearVista(mundo, canvas, { dpr = 2, calidad = 'alta' } = {}) {
     let mejor = entornos[0];
     entornos.forEach((x) => { if (Math.abs(x.el - e.sol) < Math.abs(mejor.el - e.sol)) mejor = x; });
     mundo.escena.environment = mejor.tex;
-    mundo.escena.environmentIntensity = mezcla(0.3, 0.85, e.material);
+    // de noche el panorama (con contaminación lumínica) ilumina menos de lo que aparenta
+    mundo.escena.environmentIntensity = mezcla(0.3, 0.85, e.material) * mezcla(1, 0.3, 1 - suave(-4.5, 0.5, e.sol));
     renderer.toneMappingExposure = mundo.exposicion(e);
-    bloom.strength = 0.16 + 0.55 * luz;
-    bloom.threshold = 0.82;
+    // con cielo fotográfico el umbral sube: solo florecen el sol, los faroles y las ventanas encendidas
+    bloom.strength = (mundo.conFotos ? 0.1 : 0.16) + 0.5 * luz;
+    bloom.threshold = mundo.conFotos ? 1.6 : 0.82;
     if (gtao) {
       // la oclusión solo cuando hay volúmenes completos (el corte del edificio que crece no pasa por el GTAO)
       gtao.enabled = e.volumen > 0.4 && (e.crecer ?? 1) > 0.999;

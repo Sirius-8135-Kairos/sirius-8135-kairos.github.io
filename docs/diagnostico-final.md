@@ -98,3 +98,14 @@ Imágenes:
 - `assets/js/sirius.js`: scroll suave, cabecera, menú móvil y filas con vista previa.
 - `assets/js/senal.js`, `brecha.js`, `servicios.js`, `constelacion.js`, `contacto.js`: piezas de cada página.
 - **La cabecera y el pie están copiados en las cinco páginas.** Si cambias un enlace del menú, cámbialo en todas: `index.html`, `nosotros/`, `servicios/`, `contacto/` y `visualizacion/`.
+
+## Ajustes posteriores a las animaciones (diciembre 2026)
+
+| Página | Cambio | Motivo |
+|---|---|---|
+| Inicio | La lectura superior pasa de "Canales / Estado / Lectura" a "Análisis: En tiempo real / Estado". La etiqueta "Anomalía anticipada" se ancla a la envolvente de la onda y se desliza con suavidad; aparece y desaparece con un fundido. | Evitar una referencia demasiado literal a señales de vibración y hacer legible la etiqueta. |
+| Nosotros | El gráfico de dos curvas se reemplaza por una escena ligada al scroll: se abre un abismo entre la plataforma de las empresas y la de la tecnología, y se construye un puente en tres tramos (Estrategia, Integración y Adopción humana) por el que la tecnología cruza al final. Los tres textos de las razones estructurales se leen dentro de la escena, sin cambios de redacción. | El gráfico anterior era básico y no transmitía con fuerza el mensaje de la brecha ni el papel de Sirius. |
+| Servicios | La forma de onda del monitor avanza unas siete veces más lento y ya no titila; el espectro se suaviza. Se agrega un subencabezado fijo bajo la cabecera con la línea de servicio actual, su avance de lectura y accesos a las otras dos líneas. | La onda distraía al lector; el subencabezado orienta en una página larga. |
+| Visualización | El contexto urbano pasa a ser una ciudad en un valle: relieve con cerros y montañas, bosque en las laderas, un lago, cultivos, barrios bajos que suben por las laderas, cubiertas verdes y a dos aguas, lotes ajardinados y un núcleo de torres más bajo que el proyecto. | Menos "cajas con ventanas" y más armonía entre ciudad y naturaleza, con más realismo. |
+
+Pendiente relacionado: la imagen `/img/visualizacion-recorrido.jpg` (usada en Inicio y Servicios) es una captura del entorno anterior; conviene regenerarla con el nuevo valle.

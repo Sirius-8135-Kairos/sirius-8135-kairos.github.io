@@ -24,7 +24,7 @@
       termica: { texto: 'Sobretemperatura progresiva del devanado' }
     };
     const sev = { mecanica: 0, electrica: 0, termica: 0 };
-    let modo = 'normal', alertado = false, t0 = 0;
+    let modo = 'normal', alertado = false, t0 = 0, barras = [];
 
     const hora = () => new Date().toLocaleTimeString('es-CO', { hour12: false });
     function evento(texto, tipo = '') {
@@ -56,7 +56,9 @@
     function senal(t) {
       const m = sev.mecanica, e = sev.electrica, th = sev.termica;
       let y = (1 + 2.2 * m + 0.3 * th) * Math.sin(2 * Math.PI * F1 * t) + 0.3 * Math.sin(4 * Math.PI * F1 * t + 1);
-      y += (Math.random() - 0.5) * 0.25;
+      // ruido fijo en el tiempo: la traza se desplaza sin titilar
+      const q = Math.sin(t * 91731.7) * 43758.5453;
+      y += (q - Math.floor(q) - 0.5) * 0.25;
       if (m > 0) {
         const T = 1 / (3.58 * F1), fase = t % T;
         y += m * 1.8 * Math.exp(-fase / 0.0016) * Math.sin(2 * Math.PI * 1900 * t);
@@ -92,7 +94,7 @@
       // forma de onda
       const w = onda.clientWidth, h = onda.clientHeight;
       co.clearRect(0, 0, w, h); rejilla(co, w, h);
-      t0 += reducido ? 0 : dt * 0.25;
+      t0 += reducido ? 0 : dt * 0.035; // desplazamiento lento: acompaña la lectura sin distraer
       co.strokeStyle = color; co.lineWidth = 1.3; co.beginPath();
       const N = Math.round(w / 1.5), ventana = 0.2;
       for (let i = 0; i <= N; i++) {
@@ -106,10 +108,13 @@
       const we = espectro.clientWidth, he = espectro.clientHeight;
       ce.clearRect(0, 0, we, he); rejilla(ce, we, he);
       const B = Math.max(40, Math.round(we / 7)), FMAX = 300, ps = picos();
+      if (barras.length !== B) barras = new Array(B).fill(0);
       for (let b = 0; b < B; b++) {
         const f = (FMAX * (b + 0.5)) / B;
         let a = 0.02 + Math.random() * 0.02;
         ps.forEach(([fp, ap]) => { a += ap * Math.exp(-(((f - fp) / 3) ** 2)); });
+        barras[b] += (a - barras[b]) * Math.min(1, dt * 2.5);
+        a = barras[b];
         const alto = Math.min(1, a / 3.6) * (he - 18);
         ce.fillStyle = a > 0.8 && enAlerta ? '#f2b35e' : 'rgba(5, 195, 221, .85)';
         ce.fillRect((we * b) / B + 1, he - 16 - alto, we / B - 2, alto);
@@ -151,6 +156,44 @@
       visible = e.isIntersecting;
       if (visible && !corriendo) { corriendo = true; previo = 0; requestAnimationFrame(bucle); }
     }, { rootMargin: '100px 0px' }).observe(monitor);
+  }
+
+  /* ---------- Subencabezado de la línea de servicio actual ---------- */
+  const sub = document.querySelector('[data-subcabecera]');
+  if (sub) {
+    const secciones = [...document.querySelectorAll('[data-linea]')];
+    const lineas = [...new Set(secciones.map((x) => x.dataset.linea))];
+    const titulos = [...sub.querySelectorAll('.subcabecera__titulo')];
+    const enlaces = [...sub.querySelectorAll('.subcabecera__lineas a')];
+    let actual = null;
+    const marcar = (id) => {
+      if (id === actual) return;
+      const ahora = lineas.indexOf(id);
+      actual = id;
+      sub.classList.toggle('is-visible', !!id);
+      titulos.forEach((t) => {
+        const k = lineas.indexOf(t.dataset.para);
+        t.classList.toggle('is-actual', k === ahora);
+        // las líneas ya leídas salen hacia arriba; las siguientes esperan abajo
+        t.classList.toggle('is-pasado', k < ahora);
+        t.setAttribute('aria-hidden', String(k !== ahora));
+      });
+      enlaces.forEach((a) => (a.dataset.para === id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+    };
+    const revisar = () => {
+      const tope = 74 + 54;
+      let id = null, inicio = 0, fin = 0;
+      for (const l of lineas) {
+        const de = secciones.filter((x) => x.dataset.linea === l);
+        const a = de[0].getBoundingClientRect().top, b = de[de.length - 1].getBoundingClientRect().bottom;
+        if (a <= tope && b > tope) { id = l; inicio = a; fin = b; }
+      }
+      marcar(id);
+      if (id) sub.style.setProperty('--avance', Math.min(1, Math.max(0, (tope - inicio) / (fin - inicio))).toFixed(4));
+    };
+    addEventListener('scroll', revisar, { passive: true });
+    addEventListener('resize', revisar);
+    revisar();
   }
 
   /* ---------- 2. Flujo del agente ---------- */

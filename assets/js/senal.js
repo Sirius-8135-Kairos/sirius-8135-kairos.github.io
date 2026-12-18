@@ -6,19 +6,13 @@
   if (!lienzo) return;
   const ctx = lienzo.getContext('2d');
   const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const datos = {
-    canales: document.getElementById('senal-canales'),
-    estado: document.getElementById('senal-estado'),
-    lectura: document.getElementById('senal-lectura')
-  };
+  const datos = { estado: document.getElementById('senal-estado') };
   const pista = document.querySelector('.portada__pista');
-  const numero = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const CANALES = 34;
   const X_MIN = -1.6, X_MAX = 1.6;
   const Z_CERCA = 1.15, Z_LEJOS = 7.5;
   const ALTURA_CAMARA = 0.62;
-  if (datos.canales) datos.canales.textContent = String(CANALES);
 
   let W = 0, H = 0, dpr = 1, foco = 0, horizonte = 0, cx = 0, pasos = 0;
   function medir() {
@@ -55,6 +49,8 @@
 
   // Anomalía: un canal empieza a desviarse; el sistema la marca cuando cruza el umbral
   const anomalia = { canal: -1, x: 0, inicio: 0, fuerza: 0, detectada: false };
+  // la etiqueta no sigue la oscilación: se ancla a la envolvente y se desliza con suavidad
+  const etiqueta = { x: 0, y: 0, opacidad: 0, lista: false };
   let proxima = 2.5;
   function nuevaAnomalia(t) {
     anomalia.canal = 6 + Math.floor(Math.random() * (CANALES - 14));
@@ -114,7 +110,6 @@
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, horizonte); ctx.lineTo(W, horizonte); ctx.stroke();
 
-    let lecturaMax = 0;
     let marca = null;
     const puntos = new Float32Array((pasos + 1) * 2);
     for (let k = CANALES - 1; k >= 0; k--) {
@@ -126,8 +121,7 @@
         const y = altura(x, z, t, k);
         const [sx, sy] = proyectar(x, y, z);
         puntos[i * 2] = sx; puntos[i * 2 + 1] = sy;
-        if (raton.activo && Math.abs(x - raton.sx) < 0.05 && Math.abs(z - raton.sz) < 0.25) lecturaMax = Math.max(lecturaMax, y);
-        if (k === anomalia.canal && anomalia.detectada && Math.abs(x - anomalia.x) < (X_MAX - X_MIN) / pasos) marca = [sx, sy, k];
+        if (k === anomalia.canal && anomalia.detectada && Math.abs(x - anomalia.x) < (X_MAX - X_MIN) / pasos) marca = z;
       }
       // ocultar las líneas de atrás
       ctx.beginPath();
@@ -146,20 +140,28 @@
       ctx.stroke();
     }
 
-    // Marca de anomalía
-    if (marca) {
-      const [mx, my, k] = marca;
-      const pulso = reducido ? 0 : (t * 1.2) % 1;
-      ctx.strokeStyle = `rgba(242, 179, 94, ${0.9 - pulso * 0.8})`;
+    // Marca de anomalía: anclada a la envolvente de la onda (sin la oscilación rápida)
+    if (marca !== null) {
+      const [ax, ay] = proyectar(anomalia.x, anomalia.fuerza * 0.55, marca);
+      if (!etiqueta.lista) { etiqueta.x = ax; etiqueta.y = ay; etiqueta.lista = true; }
+      etiqueta.x += (ax - etiqueta.x) * 0.06;
+      etiqueta.y += (ay - etiqueta.y) * 0.06;
+    }
+    etiqueta.opacidad += ((marca !== null ? 1 : 0) - etiqueta.opacidad) * 0.06;
+    if (marca === null && etiqueta.opacidad < 0.01) etiqueta.lista = false;
+    if (etiqueta.lista && etiqueta.opacidad > 0.01) {
+      const mx = etiqueta.x, my = etiqueta.y, o = etiqueta.opacidad;
+      const pulso = reducido ? 0 : (t * 0.8) % 1;
+      ctx.strokeStyle = `rgba(242, 179, 94, ${(0.9 - pulso * 0.8) * o})`;
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(mx, my, 10 + pulso * 22, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#f2b35e';
+      ctx.fillStyle = `rgba(242, 179, 94, ${o})`;
       ctx.beginPath(); ctx.arc(mx, my, 3, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(242, 179, 94, .6)';
+      ctx.strokeStyle = `rgba(242, 179, 94, ${0.6 * o})`;
       ctx.beginPath(); ctx.moveTo(mx, my - 14); ctx.lineTo(mx, my - 54); ctx.lineTo(mx + 14, my - 54); ctx.stroke();
-      ctx.font = '500 12px "Barlow Semi Condensed", sans-serif';
-      ctx.fillStyle = '#f2b35e';
-      ctx.fillText(`ANOMALÍA ANTICIPADA · CANAL ${String(k + 1).padStart(2, '0')}`, mx + 20, my - 50);
+      ctx.font = '500 14px "Barlow Semi Condensed", sans-serif';
+      ctx.fillStyle = `rgba(242, 179, 94, ${o})`;
+      ctx.fillText('Anomalía anticipada', mx + 20, my - 49);
     }
 
     // Retícula del cursor
@@ -174,7 +176,6 @@
       ctx.stroke();
     }
 
-    if (datos.lectura) datos.lectura.textContent = raton.activo ? numero.format(lecturaMax * 10) : '—';
     const estado = anomalia.detectada && anomalia.canal >= 0 ? 'Anomalía anticipada' : 'Estable';
     if (estado !== ultimoEstado && datos.estado) {
       datos.estado.textContent = estado;

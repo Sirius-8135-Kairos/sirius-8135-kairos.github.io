@@ -55,8 +55,25 @@
     </div>
   </section>
 
+  <!-- Subencabezado fijo: indica la línea de servicio que se está leyendo -->
+  <nav class="subcabecera" aria-label="Líneas de servicio" data-subcabecera>
+    <div class="subcabecera__dentro">
+      <p class="subcabecera__actual">
+        <span class="subcabecera__titulo" data-para="s1"><b>01</b>Industria 4.0 &amp; Analítica Industrial Avanzada</span>
+        <span class="subcabecera__titulo" data-para="s2"><b>02</b>Inteligencia Artificial y Automatización</span>
+        <span class="subcabecera__titulo" data-para="s3"><b>03</b>Experiencias Inmersivas IA + XR</span>
+      </p>
+      <ol class="subcabecera__lineas">
+        <li><a href="#s1" data-para="s1">Industria 4.0</a></li>
+        <li><a href="#s2" data-para="s2">IA y Automatización</a></li>
+        <li><a href="#s3" data-para="s3">Experiencias Inmersivas</a></li>
+      </ol>
+    </div>
+    <span class="subcabecera__avance" aria-hidden="true"></span>
+  </nav>
+
   <!-- 01 · INDUSTRIA 4.0 -->
-  <section class="seccion claro" id="s1" aria-labelledby="s1-titulo">
+  <section class="seccion claro" id="s1" data-linea="s1" aria-labelledby="s1-titulo">
     <div class="contenedor">
       <div class="servicio">
         <div>
@@ -82,7 +99,7 @@
   </section>
 
   <!-- MONITOREO PREDICTIVO -->
-  <section class="seccion oscuro" aria-labelledby="monitoreo-titulo">
+  <section class="seccion oscuro" data-linea="s1" aria-labelledby="monitoreo-titulo">
     <div class="contenedor">
       <div class="cabeza-seccion">
         <p class="rotulo">Monitoreo predictivo</p>
@@ -151,7 +168,7 @@
   </section>
 
   <!-- 02 · IA Y AUTOMATIZACIÓN -->
-  <section class="seccion claro" id="s2" aria-labelledby="s2-titulo">
+  <section class="seccion claro" id="s2" data-linea="s2" aria-labelledby="s2-titulo">
     <div class="contenedor">
       <div class="servicio">
         <div>
@@ -200,7 +217,7 @@
   </section>
 
   <!-- 03 · EXPERIENCIAS INMERSIVAS -->
-  <section class="seccion oscuro" id="s3" aria-labelledby="s3-titulo">
+  <section class="seccion oscuro" id="s3" data-linea="s3" aria-labelledby="s3-titulo">
     <div class="contenedor">
       <div class="inmersivas">
         <div>

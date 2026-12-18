@@ -77,10 +77,94 @@ export function crearMundo({ movil = false } = {}) {
   });
   texLuces.wrapS = texLuces.wrapT = THREE.RepeatWrapping;
 
+  // Vivienda contemporánea: losas claras, ventanería corrida y barandas
+  const texBandas = lienzo(512, 512, (g, w, h) => {
+    const c = h / BAHIAS;
+    g.fillStyle = '#d4cfc5'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < BAHIAS; y++) {
+      const y0 = y * c;
+      g.fillStyle = '#323a42'; g.fillRect(0, y0 + 8, w, c - 12);
+      g.fillStyle = 'rgba(210,205,195,.55)';
+      for (let x = 0; x < w; x += 42 + Math.floor(r() * 3) * 21) g.fillRect(x, y0 + 8, 3, c - 12);
+      g.fillStyle = 'rgba(230,226,218,.5)'; g.fillRect(0, y0 + c - 9, w, 2); // baranda
+      for (let x = 0; x < w; x += 64) if (r() < 0.3) { g.fillStyle = '#6d5e4c'; g.fillRect(x + 6, y0 + 10, 26, c - 16); } // persianas
+    }
+  });
+  texBandas.wrapS = texBandas.wrapT = THREE.RepeatWrapping;
+  const texLucesBandas = lienzo(512, 512, (g, w, h) => {
+    const c = h / BAHIAS;
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < BAHIAS; y++) for (let x = 0; x < w; x += 64) {
+      const q = r();
+      if (q > 0.32) continue;
+      g.fillStyle = q < 0.22 ? '#ffc27a' : '#b88550';
+      g.fillRect(x + 2, y * c + 8, 60, c - 12);
+    }
+  });
+  texLucesBandas.wrapS = texLucesBandas.wrapT = THREE.RepeatWrapping;
+
+  /* ---------- Relieve: un valle abierto, cerros con bosque y un lago ---------- */
+  const hash = (i, j) => {
+    let k = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + 8135) | 0;
+    k = Math.imul(k ^ (k >>> 13), 1274126177);
+    return ((k ^ (k >>> 16)) >>> 0) / 4294967296;
+  };
+  const ruidoV = (x, z) => {
+    const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j;
+    const u = fx * fx * (3 - 2 * fx), w = fz * fz * (3 - 2 * fz);
+    const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1);
+    return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w;
+  };
+  const fbm = (x, z, oct = 5) => {
+    let s = 0, a = 0.5, f = 1, n = 0;
+    for (let k = 0; k < oct; k++) { s += a * ruidoV(x * f + k * 17.3, z * f - k * 9.1); n += a; a *= 0.5; f *= 2.03; }
+    return s / n;
+  };
+  const LAGO = { x: -205, z: 14, r: 46 };
+  const distValle = (x, z) => Math.hypot(x * 0.62, z);
+  function relieve(x, z) {
+    const d = distValle(x, z);
+    const n = fbm(x * 0.0032, z * 0.0032, 5);
+    const cresta = 1 - Math.abs(2 * fbm(x * 0.0021 + 40, z * 0.0021 - 12, 4) - 1);
+    let h = suave(120, 560, d) * (14 + 175 * suave(280, 1150, d) * (0.35 + cresta)) * (0.4 + n);
+    h += suave(112, 190, d) * (fbm(x * 0.018, z * 0.018, 3) - 0.3) * 9;
+    const dl = Math.hypot(x - LAGO.x, (z - LAGO.z) * 1.45) * (0.6 + 0.8 * fbm(x * 0.025, z * 0.025, 3));
+    h = mezcla(-2.6, h, suave(LAGO.r * 0.62, LAGO.r * 1.2, dl));
+    return h - 0.08;
+  }
+  const bosque = (x, z) => suave(0.46, 0.6, fbm(x * 0.007 + 100, z * 0.007 - 30, 4));
+
+  const SEG = movil ? 200 : 300, MEDIO = 1600, CURVA = 1.75;
+  const geoTerreno = new THREE.PlaneGeometry(2, 2, SEG, SEG);
+  geoTerreno.rotateX(-Math.PI / 2);
+  {
+    const pos = geoTerreno.attributes.position;
+    // malla más densa en el centro del valle y más abierta hacia las montañas
+    const estirar = (u) => Math.sign(u) * MEDIO * Math.abs(u) ** CURVA;
+    for (let i = 0; i < pos.count; i++) {
+      const x = estirar(pos.getX(i)), z = estirar(pos.getZ(i));
+      pos.setXYZ(i, x, relieve(x, z), z);
+    }
+  }
+  // altura sobre la malla (no sobre la función), para que nada flote
+  function sueloEn(x, z) {
+    const pos = geoTerreno.attributes.position;
+    const aGrid = (v) => ((Math.sign(v) * (Math.abs(v) / MEDIO) ** (1 / CURVA)) + 1) / 2 * SEG;
+    const gx = clamp(aGrid(x), 0, SEG - 1e-6), gz = clamp(aGrid(z), 0, SEG - 1e-6);
+    const i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j;
+    const y = (a, b) => pos.getY(b * (SEG + 1) + a);
+    const a0 = y(i, j), a1 = y(i + 1, j), b0 = y(i, j + 1), b1 = y(i + 1, j + 1);
+    // misma diagonal que PlaneGeometry: triángulos (a0, b0, a1) y (b0, b1, a1)
+    return fx + fz <= 1 ? a0 + (a1 - a0) * fx + (b0 - a0) * fz : b1 + (b0 - b1) * (1 - fx) + (a1 - b1) * (1 - fz);
+  }
+
   // Calles, andenes, parques y plaza: 240 × 240 unidades
   const CALLES = [-110, -80, -50, -20, 20, 50, 80, 110];
   const centrosManzana = [];
-  const esParque = (cx, cz) => (Math.abs(cx) < 1 && Math.abs(cz) === 35) || (Math.abs(cz) < 1 && Math.abs(cx) === 35);
+  const LIMITE_CIUDAD = 104;
+  const esParque = (cx, cz) => (Math.abs(cx) < 1 && Math.abs(cz) === 35) || (Math.abs(cz) < 1 && Math.abs(cx) === 35) ||
+    (Math.hypot(cx, cz) > 40 && Math.hypot(cx, cz) <= LIMITE_CIUDAD && hash(Math.round(cx), Math.round(cz)) < 0.2);
+  const esCampo = (cx, cz) => Math.hypot(cx, cz) > LIMITE_CIUDAD;
   const texSuelo = lienzo(2048, 2048, (g, w) => {
     const k = w / 240, P = (v) => (v + 120) * k;
     g.fillStyle = '#2c3034'; g.fillRect(0, 0, w, w);
@@ -100,8 +184,12 @@ export function crearMundo({ movil = false } = {}) {
         g.fillStyle = '#34412f'; g.fillRect(P(ix0), P(iz0), iw * k, ih * k);
         g.strokeStyle = '#6e6b62'; g.lineWidth = 1.4 * k;
         g.beginPath(); g.moveTo(P(ix0), P(iz0)); g.lineTo(P(ix0 + iw), P(iz0 + ih)); g.moveTo(P(ix0 + iw), P(iz0)); g.lineTo(P(ix0), P(iz0 + ih)); g.stroke();
+      } else if (esCampo(cx, cz)) {
+        g.fillStyle = '#4c583c'; g.fillRect(P(ix0), P(iz0), iw * k, ih * k);
       } else {
-        g.fillStyle = '#4a4e4d'; g.fillRect(P(ix0), P(iz0), iw * k, ih * k);
+        // lote ajardinado: los edificios se asientan sobre verde, con un patio duro
+        g.fillStyle = '#44503a'; g.fillRect(P(ix0), P(iz0), iw * k, ih * k);
+        g.fillStyle = 'rgba(120,118,110,.55)'; g.fillRect(P(ix0 + iw * 0.3), P(iz0), iw * 0.12 * k, ih * k);
       }
       if (x1 - x0 > 10 && z1 - z0 > 10) centrosManzana.push({ cx, cz, w: x1 - x0, d: z1 - z0 });
     }
@@ -118,6 +206,10 @@ export function crearMundo({ movil = false } = {}) {
         g.fillRect(P(a - 4.5), P(b + s) - 0.2 * k, 1.6 * k, 0.4 * k);
       }
     }));
+    // la trama urbana se disuelve en la pradera del valle
+    const borde = g.createRadialGradient(w / 2, w / 2, 98 * k, w / 2, w / 2, 119 * k);
+    borde.addColorStop(0, 'rgba(76,88,60,0)'); borde.addColorStop(1, 'rgba(76,88,60,1)');
+    g.fillStyle = borde; g.fillRect(0, 0, w, w);
   });
 
   /* ---------- Materiales ---------- */
@@ -127,9 +219,12 @@ export function crearMundo({ movil = false } = {}) {
     losa: new THREE.MeshStandardMaterial({ color: 0xecebe7, roughness: 0.7, transparent: true, opacity: 0, clippingPlanes: [corte] }),
     vidrio: new THREE.MeshStandardMaterial({ color: 0xe9eaec, roughness: 0.85, metalness: 0, transparent: true, opacity: 0, clippingPlanes: [corte] }),
     ventana: new THREE.MeshBasicMaterial({ map: texVentana, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, clippingPlanes: [corte], side: THREE.DoubleSide }),
-    ciudad: new THREE.MeshStandardMaterial({ color: 0xffffff, map: texFachada, emissiveMap: texLuces, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.8, transparent: true, opacity: 0 }),
+    ciudad: new THREE.MeshStandardMaterial({ color: 0xffffff, map: texFachada, emissiveMap: texLuces, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.62, metalness: 0.15, vertexColors: true, transparent: true, opacity: 0 }),
+    vivienda: new THREE.MeshStandardMaterial({ color: 0xffffff, map: texBandas, emissiveMap: texLucesBandas, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.85, vertexColors: true, transparent: true, opacity: 0 }),
     suelo: new THREE.MeshStandardMaterial({ map: texSuelo, roughness: 0.92, transparent: true, opacity: 0 }),
-    sueloLejano: new THREE.MeshStandardMaterial({ color: 0x2a2e32, roughness: 1, transparent: true, opacity: 0 }),
+    terreno: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true, transparent: true, opacity: 0 }),
+    agua: new THREE.MeshStandardMaterial({ color: 0x173540, roughness: 0.28, metalness: 0.6, transparent: true, opacity: 0 }),
+    bosque: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, vertexColors: false, transparent: true, opacity: 0 }),
     copa: new THREE.MeshStandardMaterial({ color: 0x3d4d39, roughness: 1, flatShading: true, transparent: true, opacity: 0 }),
     tronco: new THREE.MeshStandardMaterial({ color: 0x3a3029, roughness: 1, transparent: true, opacity: 0 }),
     poste: new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.5, metalness: 0.6, transparent: true, opacity: 0 }),
@@ -137,6 +232,16 @@ export function crearMundo({ movil = false } = {}) {
     trazo: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
   };
   const conCorte = [mat.losa, mat.vidrio];
+
+  // En la etapa de volumen todo es greda blanca: el color propio (vértices o instancias) entra con el material
+  const tinte = { value: 0 };
+  [mat.ciudad, mat.vivienda, mat.terreno, mat.bosque].forEach((m) => {
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uTinte = tinte;
+      sh.fragmentShader = 'uniform float uTinte;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+        '#if defined( USE_COLOR )\n diffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, uTinte );\n#endif');
+    };
+  });
 
   /* ---------- Proyecto: basamento + dos torres ---------- */
   const lineas = [];
@@ -225,62 +330,169 @@ export function crearMundo({ movil = false } = {}) {
   }
 
   /* ---------- Ciudad de contexto ---------- */
-  const geos = [];
+  // Torres de oficinas y vivienda en el fondo del valle, y barrios bajos que suben por las laderas
+  const geosOficina = [], geosVivienda = [];
   const sitio = [];
-  function edificio(x, z, w, d, h) {
+  const cTinte = new THREE.Color();
+  function edificio(destino, x, z, w, d, h, { y0 = 0, color = 0xffffff, techo = null, contorno = true } = {}) {
     const g = new THREE.BoxGeometry(w, h, d);
-    g.translate(x, h / 2, z);
+    g.translate(x, y0 + h / 2, z);
     const uv = g.attributes.uv;
     const ou = r(), ov = r();
     const anchos = [d, d, 0, 0, w, w];
     for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) {
       const i = f * 4 + k;
-      if (anchos[f] === 0) { uv.setXY(i, 0.01, 0.01); continue; }
+      if (anchos[f] === 0) { uv.setXY(i, 0.003, 0.003); continue; }
       uv.setXY(i, uv.getX(i) * (anchos[f] / 17.6) + ou, uv.getY(i) * (h / 15.2) + ov);
     }
-    geos.push(g);
+    const col = new Float32Array(24 * 3);
+    cTinte.set(color);
+    for (let i = 0; i < 24; i++) {
+      const c = i >= 8 && i < 12 && techo !== null ? cTinte.clone().set(techo) : cTinte;
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    destino.push(g);
+    if (!contorno) return;
     const y = 0.03;
     sitio.push(x - w / 2, y, z - d / 2, x + w / 2, y, z - d / 2, x + w / 2, y, z - d / 2, x + w / 2, y, z + d / 2,
       x + w / 2, y, z + d / 2, x - w / 2, y, z + d / 2, x - w / 2, y, z + d / 2, x - w / 2, y, z - d / 2);
   }
+  // cubierta a dos aguas, indexada como BoxGeometry para poder fusionarla
+  function tejado(destino, x, z, w, d, y0, alto, color) {
+    const largoX = w >= d, L = (largoX ? w : d) / 2 + 0.12, A = (largoX ? d : w) / 2 + 0.12;
+    const P = (l, a, y) => (largoX ? [x + l, y0 + y, z + a] : [x + a, y0 + y, z + l]);
+    const v = [
+      P(-L, -A, 0), P(L, -A, 0), P(L, 0, alto), P(-L, 0, alto), // faldón 1
+      P(L, A, 0), P(-L, A, 0), P(-L, 0, alto), P(L, 0, alto),   // faldón 2
+      P(-L, A, 0), P(-L, -A, 0), P(-L, 0, alto), P(-L, 0, alto), // hastial
+      P(L, -A, 0), P(L, A, 0), P(L, 0, alto), P(L, 0, alto)      // hastial
+    ].flat();
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    const idx = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 12, 13, 14];
+    // asegurar caras hacia afuera en ambas orientaciones
+    g.setIndex(!largoX ? idx : idx.map((n, i) => (i % 3 === 1 ? idx[i + 1] : i % 3 === 2 ? idx[i - 1] : n)));
+    g.computeVertexNormals();
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(32).fill(0.003), 2));
+    const c = new THREE.Color(color), col = [];
+    for (let i = 0; i < 16; i++) col.push(c.r, c.g, c.b);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    destino.push(g);
+  }
+  const tejas = [0x8a5643, 0x7a4b3b, 0x4f5357, 0x95634d];
+
+  const tonosOficina = [0xd9dde0, 0xc3ccd3, 0xb9c3c9, 0xe4ddd2, 0xaab4bb, 0xcfd6d8];
+  const tonosVivienda = [0xf2ede4, 0xe9e1d3, 0xdcd3c4, 0xf6f3ee, 0xd8cbb8, 0xe6d9c6];
+  const elegir = (a) => a[Math.floor(r() * a.length)];
+  const VERDE_TECHO = 0x5d7146;
+
   const manzanas = [];
-  for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) {
+  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
     const cx = i === 0 ? 0 : Math.sign(i) * (35 + (Math.abs(i) - 1) * 30);
     const cz = j === 0 ? 0 : Math.sign(j) * (35 + (Math.abs(j) - 1) * 30);
     manzanas.push({ cx, cz, w: i === 0 ? 35 : 25, d: j === 0 ? 35 : 25 });
   }
-  const parquesExtra = new Set();
+  const CENTRO = { x: 62, z: -72 }; // pequeño núcleo de torres, detrás del proyecto
   manzanas.forEach((m) => {
     const dist = Math.hypot(m.cx, m.cz);
-    if (dist < 1 || esParque(m.cx, m.cz)) return;
-    if (dist < 120 && r() < 0.08) { parquesExtra.add(m); return; }
-    const centro = Math.exp(-((m.cx - 120) ** 2 + (m.cz + 140) ** 2) / (70 * 70));
-    const div = r() < 0.55 ? 2 : 1;
+    if (dist < 1 || esParque(m.cx, m.cz) || esCampo(m.cx, m.cz)) return;
+    const nucleo = Math.exp(-((m.cx - CENTRO.x) ** 2 + (m.cz - CENTRO.z) ** 2) / (42 * 42));
+    const borde = suave(60, LIMITE_CIUDAD, dist); // hacia el borde baja la densidad y la altura
+    const div = m.w > 30 ? 3 : 2; // lotes de escala humana, nunca una manzana entera
     const lw = (m.w - 3) / div, ld = (m.d - 3) / div;
     for (let a = 0; a < div; a++) for (let b = 0; b < div; b++) {
-      if (div === 2 && r() < 0.15) continue;
-      const w = lw - 1.2 - r() * 2.5, d = ld - 1.2 - r() * 2.5;
+      if (r() < 0.12 + borde * 0.35) continue; // patios y jardines
+      const w = lw - 1.6 - r() * 2.8, d = ld - 1.6 - r() * 2.8;
       const x = m.cx - (m.w - 3) / 2 + lw * (a + 0.5), z = m.cz - (m.d - 3) / 2 + ld * (b + 0.5);
       const cercania = suave(30, 70, dist);
-      const h = (2 + r() * 7 + (r() < 0.18 ? r() * 10 : 0)) * mezcla(0.5, 1, cercania) + centro * (14 + r() * 22);
-      edificio(x, z, w, d, h);
+      let h = (1.6 + r() * 5 + (r() < 0.12 ? r() * 8 : 0)) * mezcla(0.55, 1, cercania) * (1 - borde * 0.55) + nucleo * (8 + r() * 13);
+      if (h > 11) {
+        // torre: fuste de vidrio con remate retranqueado
+        const h1 = h * (0.72 + r() * 0.12);
+        edificio(geosOficina, x, z, w, d, h1, { color: elegir(tonosOficina) });
+        edificio(geosOficina, x + (r() - 0.5) * w * 0.2, z + (r() - 0.5) * d * 0.2, w * (0.6 + r() * 0.15), d * (0.6 + r() * 0.15), h - h1,
+          { y0: h1, color: elegir(tonosOficina), techo: r() < 0.4 ? VERDE_TECHO : null, contorno: false });
+      } else if (h > 3.2) {
+        edificio(r() < 0.35 ? geosOficina : geosVivienda, x, z, w, d, h,
+          { color: elegir(tonosVivienda), techo: r() < 0.45 ? VERDE_TECHO : null });
+      } else {
+        // casas: varias unidades pequeñas por lote, con cubierta verde o a dos aguas
+        const nx = Math.max(1, Math.round(w / 4.5)), nz = Math.max(1, Math.round(d / 5));
+        for (let qx = 0; qx < nx; qx++) for (let qz = 0; qz < nz; qz++) {
+          if (r() < 0.22) continue;
+          const cw = (w / nx) * (0.55 + r() * 0.25), cd = (d / nz) * (0.5 + r() * 0.25);
+          const px = x - w / 2 + (w / nx) * (qx + 0.5), pz = z - d / 2 + (d / nz) * (qz + 0.5);
+          const ch = 0.9 + r() * 1.1;
+          const verde = r() < 0.35;
+          edificio(geosVivienda, px, pz, cw, cd, ch, { color: elegir(tonosVivienda), techo: verde ? VERDE_TECHO : 0x9a958c });
+          if (!verde) tejado(geosVivienda, px, pz, cw, cd, ch, 0.5 + r() * 0.3, elegir(tejas));
+        }
+      }
     }
   });
-  const ciudad = new THREE.Mesh(mergeGeometries(geos), mat.ciudad);
-  ciudad.castShadow = ciudad.receiveShadow = true;
-  escena.add(ciudad);
+
+  // Barrios en las laderas: casas pequeñas siguiendo el terreno, fuera del bosque
+  const casas = movil ? 260 : 520;
+  for (let k = 0, intentos = 0; k < casas && intentos < 40000; intentos++) {
+    const ang = r() * Math.PI * 2, rad = 128 + r() * 180;
+    const x = (Math.cos(ang) * rad) / 0.62, z = Math.sin(ang) * rad;
+    if (Math.hypot(x - LAGO.x, (z - LAGO.z) * 1.45) < LAGO.r * 1.4) continue;
+    const y = sueloEn(x, z);
+    if (y < 0.4 || y > 34 || bosque(x, z) > 0.35 || fbm(x * 0.02 - 50, z * 0.02, 2) < 0.5) continue;
+    const w = 1.6 + r() * 1.8, d = 1.4 + r() * 1.3, h = 0.9 + r() * 1.1;
+    const verde = r() < 0.3;
+    edificio(geosVivienda, x, z, w, d, h + 0.7, { y0: y - 0.7, color: elegir(tonosVivienda), techo: verde ? VERDE_TECHO : 0x8a6f5c, contorno: false });
+    if (!verde) tejado(geosVivienda, x, z, w, d, y + h, 0.45 + r() * 0.3, elegir(tejas));
+    k++;
+  }
+
+  const ciudad = new THREE.Mesh(mergeGeometries(geosOficina), mat.ciudad);
+  const vivienda = new THREE.Mesh(mergeGeometries(geosVivienda), mat.vivienda);
+  ciudad.castShadow = ciudad.receiveShadow = vivienda.castShadow = vivienda.receiveShadow = true;
+  escena.add(ciudad, vivienda);
   const geoSitio = new THREE.BufferGeometry();
   geoSitio.setAttribute('position', new THREE.Float32BufferAttribute(sitio, 3));
   escena.add(new THREE.LineSegments(geoSitio, mat.sitio));
 
-  /* ---------- Suelo ---------- */
+  /* ---------- Suelo urbano, valle y lago ---------- */
   const suelo = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), mat.suelo);
   suelo.rotation.x = -Math.PI / 2;
   suelo.receiveShadow = true;
   escena.add(suelo);
-  const lejano = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), mat.sueloLejano);
-  lejano.rotation.x = -Math.PI / 2; lejano.position.y = -0.05; lejano.receiveShadow = true;
-  escena.add(lejano);
+
+  {
+    const g = geoTerreno;
+    const pos = g.attributes.position;
+    g.computeVertexNormals();
+    const nor = g.attributes.normal;
+    const col = new Float32Array(pos.count * 3);
+    const c = new THREE.Color(), tmp = new THREE.Color();
+    const pasto = new THREE.Color(0x4c583c), pastoSeco = new THREE.Color(0x6b6a49), cultivo = new THREE.Color(0x5d6b3f);
+    const monte = new THREE.Color(0x24331f), roca = new THREE.Color(0x6a645b), rocaAlta = new THREE.Color(0x8a857c), orilla = new THREE.Color(0x4d473d);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const d = distValle(x, z);
+      c.copy(pasto).lerp(pastoSeco, suave(0.45, 0.75, fbm(x * 0.012, z * 0.012, 3)) * 0.7);
+      // mosaico de cultivos en el fondo del valle, lejos de la ciudad
+      if (d > 170 && y < 6) c.lerp(tmp.copy(cultivo).lerp(pastoSeco, hash(Math.floor(x / 26), Math.floor(z / 18))), 0.55 * (1 - suave(3, 6, y)));
+      c.lerp(monte, bosque(x, z) * suave(0.6, 5, y) * (1 - suave(120, 170, y)));
+      const pendiente = 1 - nor.getY(i);
+      c.lerp(roca, suave(0.22, 0.45, pendiente));
+      c.lerp(rocaAlta, suave(140, 220, y) * 0.8);
+      c.lerp(orilla, 1 - suave(-1.4, -0.1, y));
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const terreno = new THREE.Mesh(g, mat.terreno);
+    terreno.receiveShadow = true;
+    escena.add(terreno);
+  }
+  const lago = new THREE.Mesh(new THREE.PlaneGeometry(LAGO.r * 3.2, LAGO.r * 2.4), mat.agua);
+  lago.rotation.x = -Math.PI / 2;
+  lago.position.set(LAGO.x, -0.75, LAGO.z);
+  escena.add(lago);
+
   const reticula = new THREE.GridHelper(240, 80, 0x5d7488, 0x2a3d4e);
   reticula.material.transparent = true;
   escena.add(reticula);
@@ -290,9 +502,15 @@ export function crearMundo({ movil = false } = {}) {
   const arboles = [];
   const libre = (x, z) => !OJOS.some((o) => Math.hypot(o.x - x, o.z - z) < 4) && !(x > 1 && x < 15 && z > 22 && z < 60);
   const sembrar = (x, z) => { if (libre(x, z)) arboles.push({ x, z, s: 0.8 + r() * 0.7 }); };
-  [...manzanas.filter((m) => esParque(m.cx, m.cz)), ...parquesExtra].forEach((m) => {
-    for (let k = 0; k < 16; k++) sembrar(m.cx + (r() - 0.5) * (m.w - 5), m.cz + (r() - 0.5) * (m.d - 5));
+  manzanas.filter((m) => esParque(m.cx, m.cz)).forEach((m) => {
+    for (let k = 0; k < 22; k++) sembrar(m.cx + (r() - 0.5) * (m.w - 5), m.cz + (r() - 0.5) * (m.d - 5));
   });
+  // arboledas en los bordes del valle, donde la ciudad se abre al campo
+  for (let k = 0; k < 260; k++) {
+    const ang = r() * Math.PI * 2, rad = 100 + r() * 22;
+    const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
+    if (Math.abs(x) < 118 && Math.abs(z) < 118 && !CALLES.some((c) => Math.abs(c - x) < 4 || Math.abs(c - z) < 4)) sembrar(x, z);
+  }
   for (let t = -15; t <= 15; t += 3.4) { sembrar(t, -16.2); sembrar(16.2, t); sembrar(-16.2, t); }
   CALLES.filter((c) => Math.abs(c) <= 50).forEach((c) => {
     for (let t = -70; t <= 70; t += 6) { if (Math.abs(t) > 23 && !(c === 20 && Math.abs(t) < 40)) { sembrar(t, c + 3.6); sembrar(c - 3.6, t); } }
@@ -318,6 +536,35 @@ export function crearMundo({ movil = false } = {}) {
   copas.castShadow = troncos.castShadow = true;
   copas.receiveShadow = true;
   escena.add(copas, troncos);
+
+  /* ---------- Bosque en los cerros ---------- */
+  {
+    const N = movil ? 3500 : 9000;
+    const pinos = [], frondosos = [];
+    for (let k = 0, intentos = 0; pinos.length + frondosos.length < N && intentos < N * 12; intentos++) {
+      const ang = r() * Math.PI * 2, rad = 118 + r() ** 0.8 * 620;
+      const x = (Math.cos(ang) * rad) / 0.62, z = Math.sin(ang) * rad;
+      const y = sueloEn(x, z);
+      if (y < 0.3 || y > 150) continue;
+      if (r() > bosque(x, z)) continue;
+      (y > 45 || r() < 0.45 ? pinos : frondosos).push([x, y, z, 0.8 + r() * 0.9]);
+    }
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), eY = new THREE.Vector3(0, 1, 0);
+    const c = new THREE.Color();
+    const verdes = [0x2a3a24, 0x31452a, 0x26351f, 0x3a4a2c, 0x2e3f2f];
+    const crear = (geo, lista, alto, ancho) => {
+      const im = new THREE.InstancedMesh(geo, mat.bosque, lista.length);
+      lista.forEach(([x, y, z, k], i) => {
+        q.setFromAxisAngle(eY, r() * 6.28);
+        im.setMatrixAt(i, m4.compose(v.set(x, y + (alto * k) / 2 - 0.5, z), q, s.set(ancho * k, alto * k, ancho * k)));
+        im.setColorAt(i, c.set(verdes[Math.floor(r() * verdes.length)]).multiplyScalar(0.8 + r() * 0.4));
+      });
+      escena.add(im);
+      return im;
+    };
+    crear(new THREE.ConeGeometry(0.5, 1, 7), pinos, 5.2, 2.2);
+    crear(new THREE.IcosahedronGeometry(0.5, 1), frondosos, 3.6, 3.8);
+  }
 
   /* ---------- Faroles ---------- */
   const faroles = [];
@@ -432,8 +679,13 @@ export function crearMundo({ movil = false } = {}) {
 
     opacar(mat.ciudad, v);
     mat.ciudad.emissiveIntensity = luz * 0.75;
+    opacar(mat.vivienda, v);
+    mat.vivienda.emissiveIntensity = luz * 0.7;
+    tinte.value = m;
     opacar(mat.suelo, v);
-    opacar(mat.sueloLejano, v);
+    opacar(mat.terreno, v);
+    opacar(mat.agua, v * m);
+    opacar(mat.bosque, v);
     opacar(mat.copa, v);
     mat.copa.color.copy(greda).lerp(cCopa, m);
     opacar(mat.tronco, v);
@@ -453,7 +705,7 @@ export function crearMundo({ movil = false } = {}) {
     sol.color.copy(cBlanco).lerp(cAtardecer, (1 - suave(2, 26, e.sol)) * m);
     hemi.intensity = mezcla(0.9, 0.1 + 0.9 * alto, m);
 
-    escena.fog.density = 0.003 * m;
+    escena.fog.density = 0.0016 * m;
     if (e.sol > 3) escena.fog.color.copy(nieblaOcaso).lerp(nieblaDia, suave(3, 25, e.sol));
     else escena.fog.color.copy(nieblaNoche).lerp(nieblaOcaso, suave(-4, 3, e.sol));
     return luz;

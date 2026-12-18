@@ -5,27 +5,38 @@
 .quienes__cita { margin-top: clamp(3rem, 8vh, 5rem); }
 @media (max-width: 860px) { .quienes { grid-template-columns: 1fr; } }
 
-/* La brecha */
-.brecha { margin: 0 0 clamp(3.5rem, 8vh, 5rem); position: relative; }
-.brecha__svg { width: 100%; height: auto; overflow: visible; cursor: crosshair; }
-.brecha__ejes line { stroke: rgba(159, 176, 192, .35); stroke-width: 1; }
-.brecha__ejes text { fill: var(--gris-2); font-family: var(--display); font-size: 15px; letter-spacing: .15em; text-transform: uppercase; }
-.brecha__curva { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - min(1, var(--p, 0) * 1.6)); }
-.brecha__curva--tec { stroke: var(--cian); filter: drop-shadow(0 0 6px rgba(5, 195, 221, .7)); }
-.brecha__curva--ado { stroke: var(--texto); stroke-dasharray: 1; }
-.brecha__area { opacity: calc(max(0, var(--p, 0) * 1.6 - .5) * 2); transition: opacity .2s; }
-.brecha__rotulo { font-family: var(--display); font-size: 18px; font-weight: 500; opacity: calc(max(0, var(--p, 0) * 1.6 - .8) * 5); }
-.brecha__rotulo--tec { fill: var(--cian); }
-.brecha__rotulo--ado { fill: var(--texto); }
-.brecha__nombre { font-family: var(--display); font-size: 34px; font-weight: 300; fill: #fff; opacity: calc(max(0, var(--p, 0) * 1.6 - .9) * 6); }
-.brecha__guia { stroke: rgba(233, 238, 242, .25); stroke-dasharray: 3 5; }
-.brecha__tramo { stroke: var(--luz); stroke-width: 2; }
-.brecha__punto { fill: var(--fondo); stroke-width: 2; }
-.brecha__punto--tec { stroke: var(--cian); }
-.brecha__punto--ado { stroke: var(--texto); }
-.brecha__medida { opacity: calc(max(0, var(--p, 0) * 1.6 - .9) * 6); transition: opacity .3s; }
-.brecha__nota { margin-top: .8rem; font-size: .9rem; color: var(--gris-2); }
-@media (hover: none) { .brecha__nota { display: none; } }
+/* La brecha: el abismo y el puente (escena ligada al scroll) */
+.brecha-seccion { padding-bottom: 0; }
+.brecha-seccion .cabeza-seccion { margin-bottom: 0; }
+.abismo { position: relative; height: 520vh; }
+.abismo__escena { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.abismo__lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.abismo__marco { position: absolute; inset: 96px var(--margen) 28px; pointer-events: none; }
+.abismo__textos { position: absolute; left: calc(var(--margen) + 32px); top: 50%; transform: translateY(-50%); width: min(30rem, 34vw); }
+.abismo__paso {
+  position: absolute; left: 0; right: 0; top: 50%;
+  opacity: 0; transform: translateY(calc(-50% + 18px));
+  transition: opacity .6s var(--suave), transform .8s var(--suave);
+  pointer-events: none;
+}
+.abismo__paso.is-activo { opacity: 1; transform: translateY(-50%); pointer-events: auto; }
+.abismo__paso--frase { font-family: var(--display); font-size: clamp(1.5rem, 2.4vw, 2.2rem); font-weight: 300; line-height: 1.25; color: #fff; }
+.abismo__paso span { display: block; font-family: var(--display); font-size: .95rem; font-weight: 500; color: var(--cian); margin-bottom: .6rem; font-variant-numeric: tabular-nums; }
+.abismo__paso h3 { font-size: clamp(1.7rem, 2.6vw, 2.4rem); font-weight: 300; margin-bottom: 1rem; }
+.abismo__paso p { color: var(--gris); font-size: 1.04rem; }
+.abismo__indice { position: absolute; right: calc(var(--margen) + 32px); top: 50%; transform: translateY(-50%); display: grid; gap: .7rem; list-style: none; }
+.abismo__indice li { width: 2px; height: 26px; background: rgba(159, 176, 192, .25); transition: background-color .4s; }
+.abismo__indice li.is-activo { background: var(--cian); }
+@media (max-width: 860px) {
+  .abismo { height: 480vh; }
+  .abismo__marco { inset: 86px var(--margen) 20px; }
+  .abismo__textos { left: var(--margen); right: var(--margen); top: auto; bottom: 1.5rem; transform: none; width: auto; min-height: 15rem; }
+  .abismo__paso { top: auto; bottom: 0; transform: translateY(18px); }
+  .abismo__paso.is-activo { transform: none; }
+  .abismo__paso p { font-size: .96rem; }
+  .abismo__indice { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .abismo__paso { transition: opacity .3s; } }
 
 /* Cinco compromisos: título fijo y lista con progreso */
 .compromisos { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 6vw, 6rem); align-items: start; }

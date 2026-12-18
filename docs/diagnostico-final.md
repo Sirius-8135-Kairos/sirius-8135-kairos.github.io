@@ -182,3 +182,22 @@ Antes, una dirección inexistente mostraba la página genérica de GitHub Pages,
 - No se indexa (`noindex`) y todas sus rutas son absolutas, porque GitHub Pages la sirve en cualquier profundidad.
 
 Verificado en escritorio (1568 px), en móvil (390 px), con movimiento reducido y con direcciones largas; sin errores en consola.
+
+## Revisión de diseño del portal (diciembre 2026)
+
+Revisión con capturas automáticas a 1440, 1024, 768, 390 y 320 px de Inicio, Nosotros, Servicios y Contacto. No se cambió ningún texto del cliente; solo su ubicación y su presentación.
+
+- **Portada de Inicio en un solo grupo de lectura**: el aviso "Empresas líderes ya rediseñan…" flotaba arriba a la izquierda, lejos del titular. Ahora va debajo de los botones, separado por una línea fina. Se quitó el rótulo sobre el titular, que repetía el lema del pie. Se mantienen el marco de visor y la lectura de estado, que reaccionan a la señal.
+- **Atributos que parecían cifras**: "100 %", "LATAM", "A la medida" y "Garantizada" se mostraban en cian grande, como si fueran métricas. Ahora usan tamaño de titular breve y blanco.
+- **Líneas de servicio sin "01/02/03"**: los números no aportaban orden real.
+- **Menos resplandor**: se quitaron las sombras luminosas de los botones cian, de los puntos de lista y del recorrido. El cian sigue marcando acción y señal.
+- **Titular del problema** en dos líneas en escritorio (antes tres), con un ancho propio para esa cabecera.
+- **Correcciones**: desborde horizontal a 320 px (4 px en el pie de todas las páginas; 39 px en Servicios por un botón largo, que ahora pasa a dos líneas); contraste de los títulos y la línea inferior del pie de 4,31:1 a más de 4,5:1; en móvil la columna de contacto del pie ocupa todo el ancho para que el correo no se corte.
+
+Antes: 4 páginas con desborde a 320 px y contraste bajo en el pie. Después: ninguna.
+
+Propuesto, pendiente de aprobación (afecta textos o estructura):
+
+- Un titular de portada que diga qué se ofrece (el actual, "Anticipamos el futuro de las organizaciones", no lo dice en los primeros segundos).
+- Quitar la franja de atributos de Inicio: repite lo que ya dicen "Lo que nos hace diferentes" y los sellos del llamado final.
+- Mostrar en Inicio una muestra de Visualización, la prueba de trabajo más fuerte del sitio, que hoy solo aparece en el menú.
